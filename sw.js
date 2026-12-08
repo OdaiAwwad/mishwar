@@ -1,5 +1,5 @@
 // يخلي التطبيق يشتغل بدون إنترنت: بيحفظ نسخة من الملفات ويحدّثها لما يكون في نت
-const C='mishwar-v4';
+const C='mishwar-v5';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon-192.png','icon-512.png'])));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
