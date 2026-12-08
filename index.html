@@ -17,7 +17,10 @@
    PICTURE: بطاقة زرقا فيها رقم اليوم الضخم وبطارية ليموني وزر واحد كبير
    COLOUR and TYPE: أزرق كهربا #1537c9، ليموني #c8f03c، أخضر للراحة، برتقالي هادي بدل الأحمر؛ Cairo
    LAYOUT: شاشة وحدة بتنزل لتحت؛ التزاماتي والشهر والإعدادات صفحات بزر رجوع؛ بدون تبويبات */
+:root{--bg:#f2f4f8;--card:#fff;--ink:#0f1219;--mute:#5b6272;--line:#e2e6ee;--blue:#1537c9;--blue2:#e7ecff;--lime:#c8f03c;--warm:#b45309;--warmbg:#fff4e5;--ok:#127a3e;--okbg:#e3f5ea}
+@supports (color:light-dark(#000,#fff)){
 :root{color-scheme:light dark;--bg:light-dark(#f2f4f8,#0c0f16);--card:light-dark(#fff,#161a24);--ink:light-dark(#0f1219,#eef1f7);--mute:light-dark(#5b6272,#9aa3b5);--line:light-dark(#e2e6ee,#262c3a);--blue:light-dark(#1537c9,#4d6dff);--blue2:light-dark(#e7ecff,#1a2452);--lime:#c8f03c;--warm:light-dark(#b45309,#ffb35c);--warmbg:light-dark(#fff4e5,#3a2a14);--ok:light-dark(#127a3e,#5fd68f);--okbg:light-dark(#e3f5ea,#15301f)}
+}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 Cairo,Tahoma,sans-serif;overflow-x:clip;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
@@ -70,8 +73,8 @@ main{max-width:560px;margin:auto;padding:4px 14px}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .day{border:2px solid transparent;border-radius:14px;padding:8px 0;text-align:center;background:var(--bg);font-size:13px;line-height:1.35;cursor:pointer;font-weight:700}
 .day b{display:block;font-size:17px;font-weight:900}.day.now{border-color:var(--blue)}.day.hit{background:var(--okbg);color:var(--ok)}
-.off{background:repeating-linear-gradient(135deg,var(--bg) 0 6px,var(--line) 6px 8px)!important;color:var(--mute)}
-.half{background:linear-gradient(0deg,var(--blue2) 50%,var(--bg) 50%)!important}
+:is(.day,.cell).off{background:repeating-linear-gradient(135deg,var(--bg) 0 6px,var(--line) 6px 8px);color:var(--mute)}
+:is(.day,.cell).half{background:linear-gradient(0deg,var(--blue2) 50%,var(--bg) 50%)}
 .save{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.save .t{flex:1 1 180px}
 </style>
 <main>
@@ -87,7 +90,7 @@ main{max-width:560px;margin:auto;padding:4px 14px}
 .row-it:last-child{border-bottom:0}.row-it .t{flex:1;line-height:1.4}.row-it b{font-size:18px}
 .row-it .mini{height:6px;border-radius:9px;background:var(--bg);margin-top:6px;overflow:hidden}.row-it .mini i{display:block;height:100%;background:var(--blue);border-radius:9px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-.dh{text-align:center;font-size:12px;font-weight:800;color:var(--mute)}
+.dh{text-align:center;font-size:11px;letter-spacing:-.2px;font-weight:800;color:var(--mute)}
 .cell{position:relative;border:2px solid transparent;border-radius:12px;background:var(--bg);min-height:56px;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;font-weight:700}
 .cell .dn{font-size:11px;color:var(--mute)}.cell b{font-size:15px;font-weight:900}.cell.now{border-color:var(--blue)}.cell.hit{background:var(--okbg);color:var(--ok)}
 .cell.due::after{content:"";position:absolute;top:5px;inset-inline-end:5px;width:8px;height:8px;border-radius:50%;background:#ff7a1a}
@@ -117,288 +120,918 @@ details{margin:8px 0}summary{cursor:pointer;color:var(--blue);font-weight:800;pa
 @keyframes pop{from{transform:translateY(-12px);opacity:0}}
 .cf{position:fixed;top:-12px;width:10px;height:14px;z-index:21;pointer-events:none;animation:fall 1.7s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
+.it{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}.it:last-child{border-bottom:0}.it .row-it{border:0;flex:1}
+.links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:4px}.hero .links .link{display:inline-block;margin:0}
+.pill{background:#fff;color:#8a3b00;border-radius:14px;padding:10px 12px;font-weight:800;font-size:15px;line-height:1.5;margin:0 0 12px}
+.next{padding:10px 0;border-bottom:1px dashed var(--line)}.next:last-child{border-bottom:0}
 </style>
 <div class="sheet" id="sheet" hidden><div class="in" id="sin" role="dialog" aria-modal="true"></div></div>
 
 <script>
 {
-const KEY='mishwar_v3';
-const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const DS=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
-const MONTHS=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const r2=x=>Math.round((+x||0)*100)/100,ns=x=>String(r2(x));
-const jd=x=>'<span class="num"><b>'+ns(x)+'</b> دينار</span>',jdT=x=>ns(x)+' دينار';
-const pad=n=>String(n).padStart(2,'0');
-const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const pdate=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
-const T0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
-const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
-const ym=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
-const ymAdd=(s,n)=>{const[y,m]=s.split('-').map(Number);return ym(new Date(y,m-1+n,1))};
-const dueOf=(s,day)=>{const[y,m]=s.split('-').map(Number);return new Date(y,m-1,Math.min(day,new Date(y,m,0).getDate()))};
-const diff=(a,b)=>Math.round((b-a)/864e5);
-const dName=d=>{const n=diff(T0(),d);return n===0?'اليوم':n===1?'بكرة':n===-1?'مبارح':DAYS[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)};
-const monthName=d=>MONTHS[d.getMonth()]+' '+d.getFullYear();
-const uid=()=>Math.random().toString(36).slice(2,9);
-const num=id=>r2(parseFloat(String($(id)?.value||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(',','.'))||0);
+/* =========================================================
+   مشوار: كل يوم رقم واحد لسوّاق التوصيل
+   - المعلومات محفوظة على التلفون بس (localStorage)
+   - الحساب: لكل موعد قسط، (اللي لازم ينْدفع لحده − المحوّش) ÷ أيام الشغل لحده.
+     هدف اليوم = أصعب واحد منهم + المصروف اليومي.
+   ========================================================= */
 
-/* ===== المعلومات (محفوظة على التلفون بس) ===== */
-const fresh=()=>({v:3,setup:false,allowDay:0,offDays:[5],dayMode:{},box:0,items:[],log:[],dayT:{},notes:[],lastBackup:null,demo:false});
-let S=fresh();
-function migrate(o){/* من النسخة القديمة */const n=fresh();Object.assign(n,{setup:!!o.setup,allowDay:o.allowDay||0,offDays:o.offDays||[5],dayMode:o.dayMode||{},box:Math.max(0,o.box||0),log:o.log||[],dayT:o.dayT||{},lastBackup:o.lastBackup||null});
-  n.items=(o.items||[]).map(i=>i.type==='inst'?{id:i.id,name:i.name,monthly:+i.amount,day:i.day,start:i.start,remaining:i.left==null?null:i.left*i.amount,orig:i.left==null?null:(i.left+(i.paidCount||0))*i.amount,paid:i.paid||{}}
-    :{id:i.id,name:i.name,monthly:i.amount||null,day:i.day||null,start:i.start||null,remaining:r2(i.total-i.paidTotal),orig:+i.total,paid:i.paid||{}});
-  n.notes=(o.side||[]).map(x=>({id:x.id,name:x.name,amt:x.amt||0}));return n}
-try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(fresh(),JSON.parse(raw));else{const old=localStorage.getItem('mishwar_v2');if(old)S=migrate(JSON.parse(old))}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-try{navigator.storage?.persist?.()}catch(e){}
+/* ===== ثوابت ===== */
+const STORE_KEY = 'mishwar_v3';
+const OLD_STORE_KEY = 'mishwar_v2';
+const BEFORE_RESTORE_KEY = 'mishwar_before_restore';
+const PLAN_HORIZON_DAYS = 62;      // قديش لقدّام بنحسب الأقساط
+const NEXT_PAY_WINDOW_DAYS = 7;    // إمتى يطلع زر «دفعته» بالرئيسية
+const BACKUP_HISTORY_DAYS = 62;    // النسخة الاحتياطية بتاخذ آخر شهرين من السجل
+const KEEP_LOG_DAYS = 400;         // بنمسح السجل الأقدم من هيك
+const KEEP_DAYT_DAYS = 180;
+const BACKUP_NUDGE_DAYS = 14;
+const DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const DAYS_SHORT = ['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+const MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+const DAY_WEIGHT = {off: 0, half: 0.5, on: 1};
+const LATE_SPREAD_DAYS = 7;        // القسط اللي فات موعده بنوزّعه على أسبوع بدل ما ينحط كله على اليوم
+
+/* ===== أدوات ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const round2 = x => Math.round((+x || 0) * 100) / 100;
+const numText = x => String(round2(x));
+const money = x => '<span class="num"><b>' + numText(x) + '</b> دينار</span>';
+const moneyText = x => numText(x) + ' دينار';
+const pad = n => String(n).padStart(2, '0');
+const dayKey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseDay = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const monthKey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1);
+const addMonths = (mk, n) => { const [y, m] = mk.split('-').map(Number); return monthKey(new Date(y, m - 1 + n, 1)); };
+const dueDate = (mk, day) => { const [y, m] = mk.split('-').map(Number); return new Date(y, m - 1, Math.min(day, new Date(y, m, 0).getDate())); };
+const daysBetween = (a, b) => Math.round((b - a) / 864e5);
+const monthName = d => MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+const uid = () => Math.random().toString(36).slice(2, 9);
+const daysWord = n => n <= 10 ? 'أيام' : 'يوم';
+const readInt = id => Math.round(readNumber(id));
+
+function dayName(d) {
+  const n = daysBetween(today0(), d);
+  if (n === 0) return 'اليوم';
+  if (n === 1) return 'بكرة';
+  if (n === -1) return 'مبارح';
+  return DAYS[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
+}
+
+/* يقرأ رقم من خانة: بيقبل الأرقام العربية والفاصلة العربية «٫» */
+function readNumber(id) {
+  const raw = String($(id)?.value || '')
+    .replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c))
+    .replace(/٬/g, '')                         // فاصلة الآلاف العربية
+    .replace(/[,،](?=\d{3}(?!\d))/g, '')       // 1,000 = ألف
+    .replace(/[٫,،]/g, '.')
+    .replace(/\s/g, '');
+  return round2(parseFloat(raw) || 0);
+}
+
+/* ===== التخزين ===== */
+const freshState = () => ({v: 3, setup: false, obStep: 0, allowDay: 0, offDays: [5], dayMode: {}, box: 0,
+  items: [], log: [], dayT: {}, notes: [], lastBackup: null, demo: false});
+let S = freshState();
+
+/* من النسخة القديمة (v2) لشكل اليوم */
+function migrateV2(o) {
+  const n = freshState();
+  Object.assign(n, {setup: !!o.setup, allowDay: o.allowDay || 0, offDays: o.offDays || [5], dayMode: o.dayMode || {},
+    box: Math.max(0, o.box || 0), log: o.log || [], dayT: o.dayT || {}, lastBackup: o.lastBackup || null});
+  n.items = (o.items || []).map(i => i.type === 'inst'
+    ? {id: i.id, name: i.name, monthly: +i.amount, day: i.day, start: i.start,
+       remaining: i.left == null ? null : i.left * i.amount,
+       orig: i.left == null ? null : (i.left + (i.paidCount || 0)) * i.amount, paid: i.paid || {}}
+    : {id: i.id, name: i.name, monthly: i.amount || null, day: i.day || null, start: i.start || null,
+       remaining: round2(i.total - i.paidTotal), orig: +i.total, paid: i.paid || {}});
+  n.notes = (o.side || []).map(x => ({id: x.id, name: x.name, amt: x.amt || 0}));
+  return n;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) S = Object.assign(freshState(), JSON.parse(raw));
+    else {
+      const old = localStorage.getItem(OLD_STORE_KEY);
+      if (old) S = migrateV2(JSON.parse(old));
+    }
+  } catch (e) { /* معلومات خربانة: بنبلش من جديد بدل ما يعلق التطبيق */ }
+  pruneOld();
+}
+
+/* السجل القديم كثير ما بنحتاجه: بنخفف التخزين */
+function pruneOld() {
+  const t = today0();
+  S.log = S.log.filter(l => daysBetween(parseDay(l.date), t) <= KEEP_LOG_DAYS);
+  for (const k in S.dayT) if (daysBetween(parseDay(k), t) > KEEP_DAYT_DAYS) delete S.dayT[k];
+}
+
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch (e) { toast('ما قدرت أحفظ على التلفون. خبّي نسخة على واتساب'); }
+}
+
+/* ===== أيام الشغل ===== */
+const defaultMode = d => S.offDays.includes(d.getDay()) ? 'off' : 'on';
+const modeOf = (d, override) => {
+  const k = dayKey(d);
+  if (override && k in override) return override[k];
+  return S.dayMode[k] || defaultMode(d);
+};
+const weightOf = (d, override) => DAY_WEIGHT[modeOf(d, override)];
+const allowance = () => Math.max(0, +S.allowDay || 0);
+
+/* ===== الأقساط ===== */
+const isFinished = it => it.remaining != null && it.remaining <= 0.001;
+
+/* المواعيد الجاية لقسط واحد لحد تاريخ معيّن */
+function dueEvents(it, until) {
+  const out = [], t = today0();
+  if (!it.monthly || !it.day || !it.start) return out;
+  let mk = it.start, left = it.remaining, guard = 0;
+  while (guard++ < 400) {
+    const due = dueDate(mk, it.day);
+    if (due > until) break;
+    if (!it.paid[mk]) {
+      if (left != null && left <= 0.001) break;
+      const owed = round2(+it.monthly - ((it.partial && it.partial[mk]) || 0));   // ناقص اللي دفعه منه
+      const amt = left == null ? owed : Math.min(owed, left);
+      if (left != null) left = round2(left - amt);
+      if (amt > 0.001) out.push({it, ym: mk, due, date: due < t ? addDays(t, LATE_SPREAD_DAYS - 1) : due, amt, late: due < t});
+    }
+    mk = addMonths(mk, 1);
+  }
+  return out;
+}
+const allDueEvents = days => S.items.flatMap(it => dueEvents(it, addDays(today0(), days))).sort((a, b) => a.date - b.date);
+const nextDue = it => dueEvents(it, addDays(today0(), 400))[0];
+
+/* أول شهر بيندفع فيه القسط: إذا يومه فات هالشهر، من الشهر الجاي (إلا إذا لسا ما دفعه) */
+function firstMonth(day, unpaidThisMonth) {
+  return day >= today0().getDate() || unpaidThisMonth ? monthKey(today0()) : addMonths(monthKey(today0()), 1);
+}
 
 /* ===== الحساب ===== */
-const defMode=d=>S.offDays.includes(d.getDay())?'off':'on';
-const modeOf=(d,ov)=>{const k=dkey(d);return ov&&k in ov?ov[k]:S.dayMode[k]||defMode(d)};
-const wOf=(d,ov)=>({off:0,half:.5,on:1})[modeOf(d,ov)];
-const allow=()=>+S.allowDay||0;
-function events(it,end){const out=[],t=T0();if(!it.monthly||!it.day||!it.start)return out;let m=it.start,g=0,rem=it.remaining;
-  while(g++<400){const due=dueOf(m,it.day);if(due>end)break;
-    if(!it.paid[m]){if(rem!=null&&rem<=.001)break;const a=rem==null?+it.monthly:Math.min(+it.monthly,rem);if(rem!=null)rem=r2(rem-a);out.push({it,ym:m,due,date:due<t?t:due,amt:a,late:due<t})}m=ymAdd(m,1)}
-  return out}
-const allEv=days=>S.items.flatMap(it=>events(it,addD(T0(),days))).sort((a,b)=>a.date-b.date);
-const nextOf=it=>events(it,addD(T0(),400))[0];
-/* لكل موعد: (اللي لازم ينْدفع لحده − المحوّش) ÷ أيام الشغل لحده. هدف اليوم = أصعب واحد */
-function rateFrom(box,from,ev,ov){let cum=0,rate=0,short=0,W=0,d=new Date(from),bind=null;
-  for(const e of ev){if(e.date<from)continue;while(d<=e.date){W+=wOf(d,ov);d=addD(d,1)}
-    cum+=e.amt;const need=cum-box;if(need<=0)continue;if(!W){short=Math.max(short,need);continue}if(need/W>rate){rate=need/W;bind=e}}
-  return{rate,short:r2(short),bind}}
-const tgt=(rate,w)=>w?Math.ceil(rate*w-1e-9)+allow():0;
-const logsOn=(k,kind)=>S.log.filter(l=>l.date===k&&(!kind||l.kind===kind));
-const workOn=k=>logsOn(k,'work').reduce((s,l)=>s+l.amt,0);
-function sim(n,ov,o={}){const k=dkey(T0()),wl=logsOn(k,'work'),gain=wl.reduce((s,l)=>s+l.toBox,0)+(o.gain||0);
-  let box=S.box-wl.reduce((s,l)=>s+l.toBox,0)+(o.start||0);const ev=allEv(n+62),out=[];let pend=ev.slice();
-  for(let i=0;i<n;i++){const d=addD(T0(),i);pend=pend.filter(e=>{if(e.date<d){box-=e.amt;return false}return true});
-    const r=rateFrom(box,d,pend,ov),w=wOf(d,ov),T=tgt(r.rate,w);
-    out.push({d,k:dkey(d),T,w,short:r.short,bind:r.bind,dues:ev.filter(e=>dkey(e.due)===dkey(d))});
-    box+=i===0?Math.max(gain,w?T-allow():0):(w?T-allow():0)}
-  return out}
-function today(){const k=dkey(T0()),wl=logsOn(k,'work'),W=wl.reduce((s,l)=>s+l.amt,0),pk=wl.reduce((s,l)=>s+l.pocket,0);
-  const s=sim(2),w=s[0].w,T=s[0].T;if(!S.dayT[k]||!W)S.dayT[k]={t:T,off:!w};
-  return{k,W,T,w,bind:s[0].bind,short:s[0].short,pocketLeft:w?Math.max(0,allow()-pk):0,next:s[1].T}}
-function streak(){const keys=Object.keys(S.dayT).sort();if(!keys.length)return 0;let n=0;
-  for(let i=0;i<500;i++){const d=addD(T0(),-i),k=dkey(d);if(k<keys[0])break;const r=S.dayT[k],w=workOn(k);
-    if(i===0&&!(r&&r.t>0&&w>=r.t))continue;if(r?(r.off||r.t<=0):!wOf(d))continue;if(!r||w<r.t)break;n++}
-  return n}
-function coveredUntil(){let cum=0;for(const e of allEv(62)){cum+=e.amt;if(cum>S.box+.001)return e.due}return null}
-function progress(){let orig=0,rem=0,end=null;for(const it of S.items){if(it.orig==null||it.remaining==null)continue;orig+=+it.orig;rem+=+it.remaining;
-    if(it.monthly){const e=events(it,addD(T0(),3650));const d=e.length&&e[e.length-1].due;if(d&&(!end||d>end))end=d}}
-  return{orig,rem,pct:orig?1-rem/orig:0,end}}
-const monthly=()=>S.items.filter(i=>i.monthly&&(i.remaining==null||i.remaining>0)).reduce((s,i)=>s+ +i.monthly,0);
+function rateFrom(saved, from, events, override) {
+  let cum = 0, rate = 0, short = 0, shortEvent = null, workDays = 0, bind = null, d = new Date(from);
+  for (const e of events) {
+    if (e.date < from) continue;
+    while (d <= e.date) { workDays += weightOf(d, override); d = addDays(d, 1); }
+    cum += e.amt;
+    const need = cum - saved;
+    if (need <= 0) continue;
+    if (!workDays) { if (need > short) { short = need; shortEvent = e; } continue; }
+    if (need / workDays > rate) { rate = need / workDays; bind = e; }
+  }
+  return {rate, short: round2(short), shortEvent, bind};
+}
+const targetFor = (rate, weight) => weight ? Math.ceil(rate * weight - 1e-9) + allowance() : 0;
+const logsOn = (k, kind) => S.log.filter(l => l.date === k && (!kind || l.kind === kind));
+const workOn = k => logsOn(k, 'work').reduce((s, l) => s + l.amt, 0);
+const savedToBoxOn = k => logsOn(k, 'work').reduce((s, l) => s + l.toBox, 0);
+
+/* محاكاة الأيام الجاية: كل يوم بيجيب هدفه، والأقساط بتندفع بموعدها.
+   opts.start: فرق على المحوّش من أول اليوم · opts.override: أيام بشكل مختلف */
+function simulate(n, override, opts = {}) {
+  const k = dayKey(today0()), todayGain = savedToBoxOn(k);
+  let saved = S.box - todayGain + (opts.start || 0);
+  const events = allDueEvents(n + PLAN_HORIZON_DAYS), out = [];
+  let pending = events.slice();
+  for (let i = 0; i < n; i++) {
+    const d = addDays(today0(), i);
+    pending = pending.filter(e => { if (e.date < d) { saved -= e.amt; return false; } return true; });
+    const r = rateFrom(saved, d, pending, override), w = weightOf(d, override), T = targetFor(r.rate, w);
+    out.push({d, k: dayKey(d), T, w, short: r.short, shortEvent: r.shortEvent, bind: r.bind,
+      dues: events.filter(e => dayKey(e.due) === dayKey(d))});
+    const expected = w ? T - allowance() : 0;
+    saved += i === 0 ? Math.max(todayGain, expected) : expected;
+  }
+  return out;
+}
+
+function today() {
+  const k = dayKey(today0()), works = logsOn(k, 'work');
+  const W = works.reduce((s, l) => s + l.amt, 0);
+  const s = simulate(2), rec = S.dayT[k];
+  /* بعد أول شغل، هدف اليوم بيثبت: الدفع أو الصرف بنص اليوم ما بيلخبط رقم اليوم */
+  const T = W > 0 && rec && rec.t != null && !rec.off && s[0].w ? rec.t : s[0].T;
+  return {k, W, T, w: s[0].w, bind: s[0].bind, short: s[0].short, shortEvent: s[0].shortEvent, next: s[1].T, nextW: s[1].w};
+}
+
+/* بنسجّل هدف اليوم (قبل أول شغل) عشان نعرف بعدين إذا خلّصه */
+function recordTodayTarget(t) {
+  if (!S.dayT[t.k] || !t.W) S.dayT[t.k] = Object.assign(S.dayT[t.k] || {}, {t: t.T, off: !t.w});
+}
+
+const tomorrowText = t => t.nextW ? 'بكرة الهدف ' + moneyText(t.next) : 'بكرة عطلة';
+const pocketLeftOn = k => Math.max(0, allowance() - logsOn(k, 'work').reduce((s, l) => s + l.pocket, 0));
+
+function streak() {
+  const keys = Object.keys(S.dayT).sort();
+  if (!keys.length) return 0;
+  let n = 0;
+  for (let i = 0; i < 500; i++) {
+    const d = addDays(today0(), -i), k = dayKey(d);
+    if (k < keys[0]) break;
+    const r = S.dayT[k], w = workOn(k);
+    if (i === 0 && !(r && r.t > 0 && w >= r.t)) continue;      // اليوم لسا ما خلص
+    if (r ? (r.off || r.t <= 0) : !weightOf(d)) continue;      // العطلة ما بتكسر السلسلة
+    if (!r || w < r.t) break;
+    n++;
+  }
+  return n;
+}
+
+function coveredUntil() {
+  let cum = 0;
+  for (const e of allDueEvents(PLAN_HORIZON_DAYS)) { cum += e.amt; if (cum > S.box + 0.001) return e.due; }
+  return null;
+}
+
+function progress() {
+  let orig = 0, rem = 0, end = null;
+  for (const it of S.items) {
+    if (it.orig == null || it.remaining == null) continue;
+    orig += +it.orig; rem += +it.remaining;
+    if (it.monthly) {
+      const ev = dueEvents(it, addDays(today0(), 3650)), last = ev.length && ev[ev.length - 1].due;
+      if (last && (!end || last > end)) end = last;
+    }
+  }
+  return {orig, rem, pct: orig ? 1 - rem / orig : 0, end};
+}
+const monthlyTotal = () => S.items.filter(i => i.monthly && !isFinished(i)).reduce((s, i) => s + +i.monthly, 0);
+const hasPlan = () => S.items.some(i => i.monthly) || allowance() > 0;
 
 /* ===== الشاشات ===== */
-let view='home';
-const fireIc='<svg width="16" height="16" viewBox="0 0 24 24" fill="#ffb35c"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-2 4-3 5-1-2-2-3-2-5-3 3-5 6-5 10 0 4 3 7 7 7z"/></svg>';
-function render(){
-  for(const v of['home','list','month'])$('v-'+v).hidden=v!==view;
-  $('back').hidden=view==='home';
-  $('ttl').textContent={home:'مشوار',list:'اللي عليّ',month:'الشهر'}[view];
-  $('sub').textContent=DAYS[T0().getDay()]+' '+T0().getDate()+' '+MONTHS[T0().getMonth()];
-  ({home:rHome,list:rList,month:rMonth})[view]();save()}
+let view = 'home';
+const fireIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#ffb35c"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-2 4-3 5-1-2-2-3-2-5-3 3-5 6-5 10 0 4 3 7 7 7z"/></svg>';
+const chevron = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="color:var(--mute)"><path d="M15 6l-6 6 6 6"/></svg>';
 
-function rHome(){const t=today();let h='';
-  if(S.demo)h+='<div class="card save"><div class="t"><b>هاي أرقام مثال</b><div class="sm mute">جرّب براحتك، ولما تخلص ابدأ بأرقامك.</div></div><button class="btn small" data-a="demoEnd">ابدأ بأرقامي</button></div>';
-  if(!S.items.some(i=>i.monthly)&&!allow()){
-    h+='<div class="hero"><div class="lab">أهلين</div><div class="goal" style="font-size:30px;line-height:1.3;margin:8px 0 16px">ضيف اللي بتدفعه كل شهر، وأنا بقلك كل يوم قديش تجيب</div><button class="btn pri w" data-a="add">+ ضيف قسط</button></div>';
-  }else if(!t.w){
-    h+='<div class="hero off"><div class="lab">اليوم عطلتك</div><div class="goal" style="font-size:52px">ارتاح</div><p class="why">بكرة الهدف '+jdT(t.next)+'. ما في إشي يقلقك.</p><button class="btn ghost w" data-a="work">اشتغلت شوي؟ سجّل</button><button class="link" data-a="day" data-k="'+t.k+'">بدي أشتغل اليوم</button></div>';
-  }else{const done=t.W>=t.T,pct=t.T?Math.min(1,t.W/t.T):1,st=streak(),last=logsOn(t.k,'work').slice(-1)[0];
-    let why='';if(done)why=t.W>t.T?'جبت زيادة '+jdT(t.W-t.T)+'، هاي بتخفف عنك الأيام الجاية.':'يومك تمام. بكرة الهدف '+jdT(t.next)+'.';
-    else if(t.bind)why='عشان تلحق '+esc(t.bind.it.name)+' ('+ns(t.bind.amt)+') '+dName(t.bind.due)+(allow()?'، ومعها مصروفك '+ns(allow()):'')+'.';
-    else{const c=coveredUntil();why=(c?'أقساطك محوّشة لحد '+dName(c):'كل أقساطك الجاية محوّشة')+'. هاد بس مصروفك.'}
-    h+='<div class="hero'+(done?' done':'')+'">'+(st>=2?'<span class="fire">'+fireIc+st+' أيام</span>':'')+'<div class="lab">'+(done?'خلصت هدف اليوم':t.w===.5?'اليوم نص يوم، بدك تجيب':'اليوم بدك تجيب')+'</div><div class="goal num">'+ns(done?t.W:t.T)+'<small>دينار</small></div>'+
-    '<div class="bat"><i id="fill" data-w="'+pct*100+'"></i></div><div class="line"><span>جبت '+jdT(t.W)+'</span><span>'+(done?'':'ضايل '+jdT(t.T-t.W))+'</span></div><p class="why">'+why+'</p>'+
-    '<button class="btn pri w" data-a="work">+ سجّل اللي جبته</button>'+
-    (last?'<button class="link" data-a="undo" data-id="'+last.id+'">غلطت؟ امسح آخر تسجيل ('+ns(last.amt)+')</button>':'<button class="link" data-a="day" data-k="'+t.k+'">تعبان اليوم؟</button>')+'</div>';
-    if(done&&!S.dayT[t.k].cel){S.dayT[t.k].cel=1;setTimeout(confetti,400)}}
-  /* القسط الجاي */
-  const e=allEv(400)[0];
-  if(e){const n=diff(T0(),e.due);h+='<div class="card next"><div class="t"><span class="sm mute">القسط الجاي</span><br><b>'+esc(e.it.name)+'</b> · '+jd(e.amt)+'<br>'+(e.late?'<span class="tag warm">فات موعده، ادفعه لما تقدر</span>':'<span class="tag">'+dName(e.due)+(n>1?' (بعد '+n+(n<=10?' أيام)':' يوم)'):'')+'</span>')+'</div>'+(n<=7?'<button class="btn lime small" data-a="pay" data-id="'+e.it.id+'">دفعته</button>':'')+'</div>'}
-  /* الأسبوع */
-  if(S.items.some(i=>i.monthly)||allow()){const s7=sim(7);let w='';
-    for(const x of s7){const i=s7.indexOf(x),hit=i===0&&x.w&&t.T>0&&t.W>=t.T;
-      w+='<button class="day'+(i?'':' now')+(x.w?'':' off')+(x.w===.5?' half':'')+(hit?' hit':'')+'" data-a="day" data-k="'+x.k+'" aria-label="'+DAYS[x.d.getDay()]+'">'+(i?DS[x.d.getDay()]:'اليوم')+'<b class="num">'+(x.w?x.T:'عطلة')+'</b></button>'}
-    h+='<div class="card"><h2>هالأسبوع</h2><div class="week">'+w+'</div><div class="save" style="margin-top:6px"><span class="sm mute t">اكبس على أي يوم لتعطّله</span><button class="link" data-a="go" data-v="month">الشهر كامل</button></div></div>'}
-  /* المحوّش */
-  h+='<div class="card save"><div class="t"><span class="sm mute">محوّش للأقساط</span><br><b class="num" style="font-size:26px">'+ns(S.box)+'</b> دينار</div><button class="btn small" data-a="money" data-k="extra">+ إجتني مصاري</button><button class="btn small" data-a="money" data-k="spend">صرفت منها</button></div>';
-  h+='<button class="btn w" data-a="go" data-v="list">اللي عليّ (أقساط وديون)</button>';
-  if(S.log.length>=5&&(!S.lastBackup||diff(pdate(S.lastBackup),T0())>=14))h+='<p class="sm mute" style="text-align:center">صار وقت <button class="link" data-a="backup">تخبّي نسخة على واتساب</button></p>';
-  $('v-home').innerHTML=h;requestAnimationFrame(()=>{const f=$('fill');if(f)f.style.width=f.dataset.w+'%'})}
+function render() {
+  for (const v of ['home', 'list', 'month']) $('v-' + v).hidden = v !== view;
+  $('back').hidden = view === 'home';
+  $('ttl').textContent = {home: 'مشوار', list: 'اللي عليّ', month: 'الشهر'}[view];
+  $('sub').textContent = DAYS[today0().getDay()] + ' ' + today0().getDate() + ' ' + MONTHS[today0().getMonth()];
+  ({home: renderHome, list: renderList, month: renderMonth})[view]();
+  save();
+}
 
-function rList(){const p=progress();let h='';
-  h+='<div class="card">'+(p.orig?'<div class="save"><b class="t">سدّيت '+Math.round(p.pct*100)+'%</b>'+(p.end?'<span class="sm mute">بتخلص '+monthName(p.end)+'</span>':'')+'</div><div class="prog"><i style="width:'+p.pct*100+'%"></i></div>':'')+
-   '<div class="kv"><span>بتدفع كل شهر</span>'+jd(monthly())+'</div>'+(p.rem?'<div class="kv"><span>ضايل عليك كامل</span>'+jd(p.rem)+'</div>':'')+
-   '<button class="btn pri w" style="margin-top:10px" data-a="add">+ ضيف قسط أو دين</button></div>';
-  const row=it=>{const e=nextOf(it),fin=it.remaining!=null&&it.remaining<=.001;let sub;
-    if(fin)sub='<span class="tag ok">خلص</span>';else if(!it.monthly)sub='ضايل '+jd(it.remaining)+' · <span class="tag">لسا بدون خطة</span>';
-    else sub=jd(it.monthly)+' كل شهر'+(e?' · الجاي '+dName(e.due):'')+(it.remaining!=null?' · ضايل '+ns(it.remaining):'');
-    return '<button class="row-it" data-a="edit" data-id="'+it.id+'"><div class="t"><b>'+esc(it.name)+'</b><div class="sm mute">'+sub+'</div>'+(it.orig&&it.remaining!=null?'<div class="mini"><i style="width:'+(1-it.remaining/it.orig)*100+'%"></i></div>':'')+'</div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="color:var(--mute)"><path d="M15 6l-6 6 6 6"/></svg></button>'};
-  if(S.items.length)h+='<div class="card">'+S.items.map(row).join('')+'</div>';
-  else h+='<p class="mute" style="text-align:center;padding:10px">لسا فاضي. ضيف قسط السيارة، الكهربا، أي دين...</p>';
-  h+='<div class="card"><h2>على جنب</h2><p class="sm mute" style="margin-top:0">شغلات صغيرة بدك تتذكرها، زي حق كتب. ما بتدخل بالحساب.</p>'+S.notes.map(x=>'<div class="ob"><div class="t"><b>'+esc(x.name)+'</b>'+(x.amt?' · '+jd(x.amt):'')+'</div><button class="btn small" data-a="noteDone" data-id="'+x.id+'">خلصت</button></div>').join('')+'<button class="link" data-a="noteAdd">+ ضيف شغلة</button></div>';
-  $('v-list').innerHTML=h}
+function shortLine(t) {
+  if (!(t.short > 0) || !t.shortEvent) return '';
+  return '<p class="pill">اليوم موعد ' + esc(t.shortEvent.it.name) + '، وناقصه ' + moneyText(t.short) + '. إذا بتقدر، اشتغل شوي اليوم.</p>';
+}
 
-function rMonth(){const t=today(),N=Math.max(14,diff(T0(),new Date(T0().getFullYear(),T0().getMonth()+1,0))+1),s=sim(N),by={};for(const x of s)by[x.k]=x;
-  const y=T0().getFullYear(),m=T0().getMonth(),dim=new Date(y,m+1,0).getDate(),mk=ym(T0());
-  let need=0,wd=0;for(const x of s){if(ym(x.d)!==mk)continue;need+=x.k===t.k?Math.max(0,x.T-t.W):x.T;wd+=x.w}
-  const dues=allEv(N+5).filter(e=>ym(e.due)===mk||e.late);
-  let h='<div class="card"><div class="kv"><span>ضايل تجيب هالشهر (تقريباً)</span>'+jd(need)+'</div><div class="kv"><span>أيام شغل ضايلة</span><b>'+ns(wd)+'</b></div>'+(s[1]&&s[1].w?'<p class="sm mute" style="margin:8px 0 0">كل يوم عطلة يعني تقريباً '+jdT(Math.max(0,s[1].T-allow()))+' بتتوزّع على باقي الأيام.</p>':'')+'</div>';
-  let g='';for(const n of[6,0,1,2,3,4,5])g+='<div class="dh">'+DS[n].slice(0,3)+'</div>';
-  for(let i=0;i<(new Date(y,m,1).getDay()+1)%7;i++)g+='<div></div>';
-  for(let i=1;i<=dim;i++){const d=new Date(y,m,i),k=dkey(d),x=by[k],past=d<T0(),due=dues.some(e=>dkey(e.due)===k);let c='cell',v='';
-    if(past){const r=S.dayT[k],w=workOn(k);if(r&&r.t>0&&w>=r.t)c+=' hit';v=w?ns(w):''}
-    else if(x){if(!x.w){c+=' off';v='–'}else{if(x.w===.5)c+=' half';v=x.T}if(k===t.k)c+=' now'}
-    g+='<button class="'+c+(due?' due':'')+'" data-a="day" data-k="'+k+'"><span class="dn">'+i+'</span><b class="num">'+v+'</b></button>'}
-  h+='<div class="card"><h2>'+monthName(T0())+'</h2><div class="cal">'+g+'</div><p class="sm mute" style="margin:10px 0 0">الرقم هو هدف اليوم. النقطة البرتقالية موعد قسط. اكبس على أي يوم لتعطّله.</p></div>';
-  if(dues.length)h+='<div class="card"><h2>أقساط هالشهر</h2>'+dues.map(e=>'<div class="kv"><span>'+esc(e.it.name)+' · '+dName(e.due)+'</span>'+jd(e.amt)+'</div>').join('')+'</div>';
-  $('v-month').innerHTML=h}
+function heroHtml(t) {
+  if (!hasPlan()) {
+    return '<div class="hero"><div class="lab">أهلين</div><div class="goal" style="font-size:30px;line-height:1.3;margin:8px 0 16px">ضيف اللي بتدفعه كل شهر، وأنا بقلك كل يوم قديش تجيب</div><button class="btn pri w" data-a="add">+ ضيف قسط</button></div>';
+  }
+  if (!t.w) {
+    return '<div class="hero off"><div class="lab">اليوم عطلتك</div><div class="goal" style="font-size:52px">ارتاح</div>' + shortLine(t) +
+      '<p class="why">' + (t.short > 0 ? '' : tomorrowText(t) + '. ما في إشي يقلقك.') + '</p>' +
+      '<button class="btn ghost w" data-a="work">اشتغلت شوي؟ سجّل</button><div class="links"><button class="link" data-a="day" data-k="' + t.k + '">بدي أشتغل اليوم</button></div></div>';
+  }
+  const done = t.W >= t.T, pct = t.T ? Math.min(1, t.W / t.T) : 1, st = streak(), last = logsOn(t.k, 'work').slice(-1)[0];
+  let why;
+  if (done) why = t.W > t.T ? 'جبت زيادة ' + moneyText(t.W - t.T) + '، هاي بتخفف عنك الأيام الجاية.' : 'يومك تمام. ' + tomorrowText(t) + '.';
+  else if (t.bind && t.bind.late) why = 'عشان ' + esc(t.bind.it.name) + ' اللي فات موعده، موزّع على هالأسبوع' + (allowance() ? '، ومعه مصروفك ' + numText(allowance()) : '') + '. إذا دفعته، اكبس «دفعته» تحت.';
+  else if (t.bind) why = 'عشان تلحق ' + esc(t.bind.it.name) + ' (' + numText(t.bind.amt) + ') ' + dayName(t.bind.due) + (allowance() ? '، ومعها مصروفك ' + numText(allowance()) : '') + '.';
+  else { const c = coveredUntil(); why = (c ? 'أقساطك محوّشة لحد ' + dayName(c) : 'كل أقساطك الجاية محوّشة') + '. هاد بس مصروفك.'; }
+  const label = done ? 'خلصت هدف اليوم' : t.w === 0.5 ? 'اليوم نص يوم، بدك تجيب' : 'اليوم بدك تجيب';
+  return '<div class="hero' + (done ? ' done' : '') + '">' + (st >= 2 ? '<span class="fire">' + fireIcon + st + ' أيام</span>' : '') +
+    '<div class="lab">' + label + '</div><div class="goal num">' + numText(done ? t.W : t.T) + '<small>دينار</small></div>' +
+    '<div class="bat"><i id="fill" data-w="' + pct * 100 + '"></i></div>' +
+    '<div class="line"><span>جبت ' + moneyText(t.W) + '</span><span>' + (done ? '' : 'ضايل ' + moneyText(t.T - t.W)) + '</span></div>' +
+    shortLine(t) + '<p class="why">' + why + '</p>' +
+    '<button class="btn pri w" data-a="work">+ سجّل اللي جبته</button>' +
+    '<div class="links"><button class="link" data-a="day" data-k="' + t.k + '">تعبان اليوم؟</button>' +
+    (last ? '<button class="link" data-a="undo" data-id="' + last.id + '">امسح آخر تسجيل (' + numText(last.amt) + ')</button>' : '') + '</div></div>';
+}
+
+function nextPaymentsHtml() {
+  const all = allDueEvents(400);
+  if (!all.length) return '';
+  const soon = all.filter(e => daysBetween(today0(), e.due) <= NEXT_PAY_WINDOW_DAYS);
+  const list = soon.length ? soon : [all[0]];
+  const row = e => {
+    const n = daysBetween(today0(), e.due), canPay = n <= NEXT_PAY_WINDOW_DAYS;
+    const when = e.late ? '<span class="tag warm">فات موعده، ادفعه لما تقدر</span>'
+      : '<span class="tag">' + dayName(e.due) + (n > 1 ? ' (بعد ' + n + ' ' + daysWord(n) + ')' : '') + '</span>';
+    return '<div class="next"><div class="t"><b>' + esc(e.it.name) + '</b> · ' + money(e.amt) + '<br>' + when + '</div>' +
+      (canPay ? '<button class="btn lime small" data-a="pay" data-id="' + e.it.id + '">دفعته</button>' : '') + '</div>';
+  };
+  return '<div class="card"><span class="sm mute">' + (list.length > 1 ? 'الأقساط الجاية' : 'القسط الجاي') + '</span>' + list.map(row).join('') + '</div>';
+}
+
+function weekHtml(t) {
+  const days = simulate(7);
+  const cells = days.map((x, i) => {
+    const hit = i === 0 && x.w && t.T > 0 && t.W >= t.T;
+    const cls = 'day' + (i ? '' : ' now') + (x.w ? '' : ' off') + (x.w === 0.5 ? ' half' : '') + (hit ? ' hit' : '');
+    return '<button class="' + cls + '" data-a="day" data-k="' + x.k + '" aria-label="' + DAYS[x.d.getDay()] + '">' +
+      (i ? DAYS_SHORT[x.d.getDay()] : 'اليوم') + '<b class="num">' + (x.w ? x.T : 'عطلة') + '</b></button>';
+  }).join('');
+  return '<div class="card"><h2>هالأسبوع</h2><div class="week">' + cells + '</div>' +
+    '<div class="save" style="margin-top:6px"><span class="sm mute t">اكبس على أي يوم لتعطّله</span><button class="link" data-a="go" data-v="month">الشهر كامل</button></div></div>';
+}
+
+function renderHome() {
+  const t = today();
+  recordTodayTarget(t);
+  let h = '';
+  if (S.demo) h += '<div class="card save"><div class="t"><b>هاي أرقام مثال</b><div class="sm mute">جرّب براحتك، ولما تخلص ابدأ بأرقامك.</div></div><button class="btn small" data-a="demoEnd">ابدأ بأرقامي</button></div>';
+  h += heroHtml(t);
+  if (t.w && t.T && t.W >= t.T && !S.dayT[t.k].cel) { S.dayT[t.k].cel = 1; setTimeout(confetti, 400); }
+  h += nextPaymentsHtml();
+  if (hasPlan()) {
+    h += weekHtml(t);
+    h += '<div class="card save"><div class="t"><span class="sm mute">محوّش للأقساط</span><br><b class="num" style="font-size:26px">' + numText(S.box) + '</b> دينار</div>' +
+      '<button class="btn small" data-a="money" data-k="extra">+ إجتني مصاري</button><button class="btn small" data-a="money" data-k="spend">صرفت منها</button></div>';
+  }
+  h += '<button class="btn w" data-a="go" data-v="list">اللي عليّ (أقساط وديون)</button>';
+  if (S.log.length >= 5 && (!S.lastBackup || daysBetween(parseDay(S.lastBackup), today0()) >= BACKUP_NUDGE_DAYS)) {
+    h += '<p class="sm mute" style="text-align:center">صار وقت <button class="link" data-a="backup">تخبّي نسخة على واتساب</button></p>';
+  }
+  $('v-home').innerHTML = h;
+  requestAnimationFrame(() => { const f = $('fill'); if (f) f.style.width = f.dataset.w + '%'; });
+}
+
+function itemRowHtml(it) {
+  const e = nextDue(it), done = isFinished(it);
+  let sub;
+  if (done) sub = '<span class="tag ok">خلص</span>';
+  else if (!it.monthly) sub = 'ضايل ' + money(it.remaining) + ' · <span class="tag">لسا بدون خطة</span>';
+  else sub = money(it.monthly) + ' كل شهر' + (e ? ' · الجاي ' + dayName(e.due) : '') + (it.remaining != null ? ' · ضايل ' + numText(it.remaining) : '');
+  const bar = it.orig && it.remaining != null ? '<div class="mini"><i style="width:' + (1 - it.remaining / it.orig) * 100 + '%"></i></div>' : '';
+  const pay = done ? '' : e ? '<button class="btn lime small" data-a="pay" data-id="' + it.id + '">دفعت</button>'
+    : !it.monthly ? '<button class="btn small" data-a="pay" data-id="' + it.id + '">دفعت منه</button>' : '';
+  return '<div class="it"><button class="row-it" data-a="edit" data-id="' + it.id + '"><div class="t"><b>' + esc(it.name) + '</b><div class="sm mute">' + sub + '</div>' + bar + '</div>' + chevron + '</button>' + pay + '</div>';
+}
+
+function renderList() {
+  const p = progress();
+  let h = '<div class="card">' +
+    (p.orig ? '<div class="save"><b class="t">سدّيت ' + Math.round(p.pct * 100) + '%</b>' + (p.end ? '<span class="sm mute">بتخلص ' + monthName(p.end) + '</span>' : '') + '</div><div class="prog"><i style="width:' + p.pct * 100 + '%"></i></div>' : '') +
+    '<div class="kv"><span>بتدفع كل شهر</span>' + money(monthlyTotal()) + '</div>' +
+    (p.rem ? '<div class="kv"><span>ضايل عليك كامل</span>' + money(p.rem) + '</div>' : '') +
+    '<button class="btn pri w" style="margin-top:10px" data-a="add">+ ضيف قسط أو دين</button></div>';
+  h += S.items.length ? '<div class="card">' + S.items.map(itemRowHtml).join('') + '</div>'
+    : '<p class="mute" style="text-align:center;padding:10px">لسا فاضي. ضيف قسط السيارة، الكهربا، أي دين...</p>';
+  h += '<div class="card"><h2>على جنب</h2><p class="sm mute" style="margin-top:0">شغلات صغيرة بدك تتذكرها، زي حق كتب. ما بتدخل بالحساب.</p>' +
+    S.notes.map(x => '<div class="ob"><div class="t"><b>' + esc(x.name) + '</b>' + (x.amt ? ' · ' + money(x.amt) : '') + '</div><button class="btn small" data-a="noteDone" data-id="' + x.id + '">خلصت</button></div>').join('') +
+    '<button class="link" data-a="noteAdd">+ ضيف شغلة</button></div>';
+  $('v-list').innerHTML = h;
+}
+
+function calendarHtml(y, m, byDay, dueKeys, t) {
+  const dim = new Date(y, m + 1, 0).getDate();
+  let g = [6, 0, 1, 2, 3, 4, 5].map(n => '<div class="dh">' + DAYS_SHORT[n] + '</div>').join('');
+  for (let i = 0; i < (new Date(y, m, 1).getDay() + 1) % 7; i++) g += '<div></div>';
+  for (let i = 1; i <= dim; i++) {
+    const d = new Date(y, m, i), k = dayKey(d), x = byDay[k];
+    let cls = 'cell', v = '';
+    if (d < today0()) {
+      const r = S.dayT[k], w = workOn(k);
+      if (r && r.t > 0 && w >= r.t) cls += ' hit';
+      v = w ? numText(w) : '';
+    } else if (x) {
+      if (!x.w) { cls += ' off'; v = '–'; }
+      else { if (x.w === 0.5) cls += ' half'; v = x.T; }
+      if (k === t.k) cls += ' now';
+    }
+    if (dueKeys.has(k)) cls += ' due';
+    g += '<button class="' + cls + '" data-a="day" data-k="' + k + '"><span class="dn">' + i + '</span><b class="num">' + v + '</b></button>';
+  }
+  return '<div class="cal">' + g + '</div>';
+}
+
+function renderMonth() {
+  const t = today(), t0 = today0();
+  const endNext = new Date(t0.getFullYear(), t0.getMonth() + 2, 0);
+  const N = daysBetween(t0, endNext) + 1, sim = simulate(N), byDay = {};
+  for (const x of sim) byDay[x.k] = x;
+  const events = allDueEvents(N + 5), dueKeys = new Set(events.map(e => dayKey(e.due)));
+  const mk = monthKey(t0);
+  let need = 0, workDays = 0;
+  for (const x of sim) {
+    if (monthKey(x.d) !== mk) continue;
+    need += x.k === t.k ? Math.max(0, x.T - t.W) : x.T;
+    workDays += x.w;
+  }
+  const oneDayOff = sim[1] && sim[1].w ? Math.max(0, sim[1].T - allowance()) : 0;
+  let h = '<div class="card"><div class="kv"><span>ضايل تجيب هالشهر (تقريباً)</span>' + money(need) + '</div>' +
+    '<div class="kv"><span>أيام شغل ضايلة</span><b>' + numText(workDays) + '</b></div>' +
+    (oneDayOff ? '<p class="sm mute" style="margin:8px 0 0">كل يوم عطلة يعني تقريباً ' + moneyText(oneDayOff) + ' بتتوزّع على باقي الأيام.</p>' : '') + '</div>';
+  const next = new Date(t0.getFullYear(), t0.getMonth() + 1, 1);
+  h += '<div class="card"><h2>' + monthName(t0) + '</h2>' + calendarHtml(t0.getFullYear(), t0.getMonth(), byDay, dueKeys, t) +
+    '<p class="sm mute" style="margin:10px 0 0">الرقم هو هدف اليوم. النقطة البرتقالية موعد قسط. اكبس على أي يوم لتعطّله.</p></div>';
+  h += '<div class="card"><h2>' + monthName(next) + '</h2>' + calendarHtml(next.getFullYear(), next.getMonth(), byDay, dueKeys, t) + '</div>';
+  const soon = events.filter(e => e.due <= endNext);
+  if (soon.length) h += '<div class="card"><h2>المواعيد</h2>' + soon.map(e => '<div class="kv"><span>' + esc(e.it.name) + ' · ' + (e.late ? 'فات موعده' : dayName(e.due)) + '</span>' + money(e.amt) + '</div>').join('') + '</div>';
+  $('v-month').innerHTML = h;
+}
 
 /* ===== النوافذ ===== */
-let lock=false;
-function open(html,bind,locked){lock=!!locked;$('sin').innerHTML=html;$('sheet').hidden=false;$('sin').scrollTop=0;bind&&bind();const f=$('sin').querySelector('input.huge,input[data-focus]');f&&setTimeout(()=>f.focus(),80)}
-function close(){$('sheet').hidden=true;render()}
-const foot=(a,txt)=>'<div class="row" style="margin-top:16px"><button class="btn pri" data-a="'+a+'">'+txt+'</button><button class="btn" data-a="close">رجوع</button></div>';
-const picks=(id,arr)=>'<div class="picks">'+arr.map(v=>{const[x,l]=Array.isArray(v)?v:[v,v];return '<button type="button" class="pick" data-fill="'+id+'" data-v="'+esc(x)+'">'+esc(l)+'</button>'}).join('')+'</div>';
+let sheetLocked = false;
+function openSheet(html, bind, locked) {
+  sheetLocked = !!locked;
+  $('sin').innerHTML = html;
+  $('sheet').hidden = false;
+  $('sin').scrollTop = 0;
+  if (bind) bind();
+  const f = $('sin').querySelector('input.huge,input[data-focus]');
+  if (f) setTimeout(() => f.focus(), 80);
+}
+function closeSheet() { $('sheet').hidden = true; render(); }
+const footer = (action, text) => '<div class="row" style="margin-top:16px"><button class="btn pri" data-a="' + action + '">' + text + '</button><button class="btn" data-a="close">رجوع</button></div>';
+const picks = (id, arr) => '<div class="picks">' + arr.map(v => {
+  const [val, label] = Array.isArray(v) ? v : [v, v];
+  return '<button type="button" class="pick" data-fill="' + id + '" data-v="' + esc(val) + '">' + esc(label) + '</button>';
+}).join('') + '</div>';
+const offDayPicker = () => '<div class="picks" id="off">' + DAYS.map((d, i) => '<button type="button" class="pick" data-d="' + i + '" aria-pressed="' + S.offDays.includes(i) + '">' + DAYS_SHORT[i] + '</button>').join('') + '</div>';
+const readOffDays = () => [...$('off').querySelectorAll('[aria-pressed=true]')].map(b => +b.dataset.d);
 
-function sWork(){const t=today(),left=Math.max(0,t.T-t.W);
-  open('<h3>قديش جبت؟</h3><p class="hint">الصافي اللي إجاك.</p><input class="huge num" id="w" inputmode="decimal" placeholder="0">'+picks('w',[...(left?[[left,'كل الباقي ('+left+')']]:[]),5,10,20])+'<div class="note" id="wp" hidden></div>'+foot('saveWork','تمام'),()=>{
-    $('w').oninput=()=>{const W=num('w'),pk=Math.min(W,t.pocketLeft),el=$('wp');el.hidden=!(W&&pk);if(W&&pk)el.innerHTML='منها '+jd(pk)+' إلك، والباقي '+jd(W-pk)+' بينحوّش للأقساط.'}})}
-function saveWork(){const W=num('w');if(W<=0)return toast('اكتب المبلغ');const t=today(),pk=r2(Math.min(W,t.pocketLeft));
-  S.log.push({id:uid(),date:t.k,kind:'work',amt:W,pocket:pk,toBox:r2(W-pk)});S.box=r2(S.box+W-pk);close();
-  const n=today();toast(n.W>=n.T?'برافو! خلصت هدف اليوم':'تمام. ضايل '+jdT(n.T-n.W))}
+/* --- تسجيل الشغل (اليوم أو مبارح) --- */
+function workSheet() {
+  const t = today(), left = Math.max(0, t.T - t.W);
+  const yKey = dayKey(addDays(today0(), -1));
+  openSheet('<h3>قديش جبت؟</h3><p class="hint">الصافي اللي إجاك.</p>' +
+    '<div class="picks" id="wday"><button type="button" class="pick" data-day="' + t.k + '" aria-pressed="true">اليوم</button><button type="button" class="pick" data-day="' + yKey + '" aria-pressed="false">مبارح (نسيت أسجّل)</button></div>' +
+    '<input class="huge num" id="w" inputmode="decimal" placeholder="0">' +
+    picks('w', [...(left ? [[left, 'كل الباقي (' + left + ')']] : []), 5, 10, 20]) +
+    '<div class="note" id="wp" hidden></div>' + footer('saveWork', 'تمام'), () => {
+      const upd = () => {
+        const W = readNumber('w'), day = workDay(), pk = Math.min(W, pocketLeftOn(day)), el = $('wp');
+        el.hidden = !(W > 0 && pk > 0);
+        if (W > 0 && pk > 0) el.innerHTML = 'منها ' + money(pk) + ' إلك، والباقي ' + money(W - pk) + ' بينحوّش للأقساط.';
+      };
+      $('w').oninput = upd;
+      $('wday').onclick = e => {
+        const b = e.target.closest('[data-day]'); if (!b) return;
+        $('wday').querySelectorAll('[data-day]').forEach(x => x.setAttribute('aria-pressed', x === b));
+        upd();
+      };
+    });
+}
+const workDay = () => $('wday')?.querySelector('[aria-pressed=true]')?.dataset.day || dayKey(today0());
 
-function sDay(k){const d=pdate(k),past=d<T0(),isT=k===dkey(T0()),title=isT?'اليوم':DAYS[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1);
-  if(past){const r=S.dayT[k],w=workOn(k);open('<h3>'+title+'</h3><div class="note">'+(r&&!r.off?'كان الهدف '+jd(r.t)+'<br>':'')+'جبت '+jd(w)+'</div><button class="btn w" data-a="close">تمام</button>');return}
-  const N=Math.max(21,diff(T0(),d)+8),a=sim(N),x=a.find(y=>y.k===k),cur=modeOf(d),fw=a.filter(y=>y.k!==k&&y.d>T0()).reduce((q,y)=>q+y.w,0)||1;
-  const opt=(m,name,desc)=>{let T=x.T,X=0;if(m!==cur){const b=sim(N,{[k]:m}),bx=b.find(y=>y.k===k);T=bx.T;X=(x.T-(x.w?allow():0))-(T-(bx.w?allow():0))}
-    const ef=m===cur?'هيك هو هلأ':Math.abs(X)<1?'ما بتفرق على باقي الأيام':X>0?jdT(X)+' بتتوزّع على الأيام الجاية (تقريباً '+(X/fw<.5?'أقل من نص دينار':ns(Math.round(X/fw*10)/10)+' دينار')+' باليوم)':'بتخفف عن الأيام الجاية';
-    return '<button class="choice" data-a="setday" data-k="'+k+'" data-m="'+m+'" aria-pressed="'+(m===cur)+'"><b>'+name+'</b><span>'+(m==='off'?desc:desc+' · الهدف '+jdT(T))+'</span><div class="sm" style="margin-top:4px;font-weight:700;color:'+(X>=1?'var(--warm)':'var(--ok)')+'">'+ef+'</div></button>'};
-  open('<h3>'+title+'</h3><p class="hint">'+(x.dues.length?'بهاليوم موعد '+x.dues.map(e=>esc(e.it.name)).join(' و')+'. ':'')+'كيف بدك يكون؟</p>'+opt('on','شغل عادي','يوم كامل')+opt('half','نص يوم','تعبان أو مشغول')+opt('off','عطلة','ارتاح')+'<button class="btn w" data-a="close">رجوع</button>')}
-function setDay(k,m){const d=pdate(k);if(m===defMode(d))delete S.dayMode[k];else S.dayMode[k]=m;if(k===dkey(T0()))delete S.dayT[k];close();toast(m==='off'?'عطلة. ارتاح':m==='half'?'نص يوم. خفّف على حالك':'تمام، يوم شغل')}
+function saveWork() {
+  const W = readNumber('w');
+  if (W <= 0) return toast('اكتب المبلغ (رقم أكبر من صفر)');
+  const day = workDay(), pk = round2(Math.min(W, pocketLeftOn(day)));
+  S.log.push({id: uid(), date: day, kind: 'work', amt: W, pocket: pk, toBox: round2(W - pk)});
+  S.box = round2(S.box + W - pk);
+  closeSheet();
+  if (day !== dayKey(today0())) return toast('انسجّل لمبارح، وهدف اليوم اتعدّل');
+  const n = today();
+  toast(n.W >= n.T ? 'برافو! خلصت هدف اليوم' : 'تمام. ضايل ' + moneyText(n.T - n.W));
+}
 
-function sMoney(kind){const sp=kind==='spend';
-  open('<h3>'+(sp?'صرفت من المحوّش':'إجتني مصاري')+'</h3><p class="hint">'+(sp?'من المصاري اللي محوّشها للأقساط.':'هدية، دين رجعلك، أي مصاري من غير الشغل. بتنحوّش للأقساط.')+'</p><input class="huge num" id="s" inputmode="decimal" placeholder="0"><label class="f"><span>على شو؟ (مش ضروري)</span><input id="sn"></label><div class="note" id="sp" hidden></div>'+foot('doMoney',sp?'صرفتها':'ضيفها'),()=>{
-    $('sin').dataset.kind=kind;$('s').oninput=()=>{const v=num('s'),el=$('sp');el.hidden=!v;if(!v)return;const a=today().T,b=sim(1,null,{start:sp?-Math.min(v,S.box):v})[0].T;
-      el.innerHTML=b===a?'هدف اليوم ما بيتغيّر.':'هدف اليوم بيصير '+jd(b)+' بدل '+jdT(a)+'.'}})}
-function doMoney(){const kind=$('sin').dataset.kind,v=num('s');if(v<=0)return toast('اكتب المبلغ');const amt=kind==='spend'?Math.min(v,Math.max(0,S.box)):v;
-  S.log.push({id:uid(),date:dkey(T0()),kind,amt,note:$('sn').value.trim()});S.box=r2(S.box+(kind==='spend'?-amt:amt));close();toast(kind==='spend'?'انسجّل':'انحوّشت '+jdT(v))}
+/* --- يوم: شغل / نص / عطلة --- */
+function daySheet(k) {
+  const d = parseDay(k), isToday = k === dayKey(today0());
+  const title = isToday ? 'اليوم' : DAYS[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
+  if (d < today0()) {
+    const r = S.dayT[k], w = workOn(k);
+    return openSheet('<h3>' + title + '</h3><div class="note">' + (r && !r.off ? 'كان الهدف ' + money(r.t) + '<br>' : '') + 'جبت ' + money(w) + '</div><button class="btn w" data-a="close">تمام</button>');
+  }
+  const N = Math.max(21, daysBetween(today0(), d) + 8), base = simulate(N), x = base.find(y => y.k === k), cur = modeOf(d);
+  const futureWork = base.filter(y => y.k !== k && y.d > today0()).reduce((q, y) => q + y.w, 0) || 1;
+  const option = (mode, name, desc) => {
+    let T = x.T, moved = 0, short = false;
+    if (mode !== cur) {
+      const alt = simulate(N, {[k]: mode}), ax = alt.find(y => y.k === k);
+      T = ax.T;
+      moved = (x.T - (x.w ? allowance() : 0)) - (T - (ax.w ? allowance() : 0));
+      short = alt.some(y => y.short > 0) && !base.some(y => y.short > 0);
+    }
+    const perDay = Math.round(moved / futureWork * 10) / 10;
+    const effect = mode === cur ? 'هيك هو هلأ'
+      : Math.abs(moved) < 1 ? 'ما بتفرق على باقي الأيام'
+      : moved > 0 ? moneyText(moved) + ' بتتوزّع على الأيام الجاية (تقريباً ' + (perDay < 0.5 ? 'أقل من نص دينار' : numText(perDay) + ' دينار') + ' باليوم)'
+      : 'بتخفف عن الأيام الجاية';
+    return '<button class="choice" data-a="setday" data-k="' + k + '" data-m="' + mode + '" aria-pressed="' + (mode === cur) + '"><b>' + name + '</b>' +
+      '<span>' + (mode === 'off' ? desc : desc + ' · الهدف ' + moneyText(T)) + '</span>' +
+      '<div class="sm" style="margin-top:4px;font-weight:700;color:' + (moved >= 1 ? 'var(--warm)' : 'var(--ok)') + '">' + effect + '</div>' +
+      (short ? '<div class="sm" style="color:var(--warm);font-weight:700">انتبه: في قسط موعده هاليوم وما رح يتغطّى</div>' : '') + '</button>';
+  };
+  const dues = x.dues.length ? 'بهاليوم موعد ' + x.dues.map(e => esc(e.it.name)).join(' و') + '. ' : '';
+  openSheet('<h3>' + title + '</h3><p class="hint">' + dues + 'كيف بدك يكون؟</p>' +
+    option('on', 'شغل عادي', 'يوم كامل') + option('half', 'نص يوم', 'تعبان أو مشغول') + option('off', 'عطلة', 'ارتاح') +
+    '<button class="btn w" data-a="close">رجوع</button>');
+}
+function setDay(k, mode) {
+  const d = parseDay(k);
+  if (mode === defaultMode(d)) delete S.dayMode[k]; else S.dayMode[k] = mode;
+  if (k === dayKey(today0())) { const keep = S.dayT[k]?.cel; delete S.dayT[k]; if (keep) S.dayT[k] = {cel: 1}; }
+  closeSheet();
+  toast(mode === 'off' ? 'عطلة. ارتاح' : mode === 'half' ? 'نص يوم. خفّف على حالك' : 'تمام، يوم شغل');
+}
 
-function sItem(id,pre={}){const it=id?S.items.find(i=>i.id===id):null,td=T0().getDate(),e=it&&nextOf(it);
-  open('<h3>'+(it?esc(it.name):'شو بتدفع؟')+'</h3>'+(it&&(e||!it.monthly)&&!(it.remaining!=null&&it.remaining<=.001)?'<button class="btn lime w" data-a="pay" data-id="'+it.id+'">'+(e?'دفعت قسط '+dName(e.due)+' ('+ns(e.amt)+')':'دفعت منه')+'</button>':'')+
-  '<label class="f"><span>الاسم</span><input id="fn" value="'+esc(it?.name||pre.name||'')+'"'+(it?'':' data-focus')+'></label>'+(it?'':picks('fn',['قسط السيارة','الكهربا','الإيجار','دين']))+
-  '<label class="f"><span>قديش بتدفع كل شهر؟</span><input id="fa" class="num" inputmode="decimal" value="'+(it?.monthly??'')+'" placeholder="إذا لسا ما بتعرف، خليه فاضي"></label>'+
-  '<label class="f"><span>بأي يوم بالشهر؟</span><input id="fd" inputmode="numeric" value="'+(it?.day??'')+'" placeholder="مثلاً 25"></label>'+
-  '<label class="check" id="fcw" hidden><input type="checkbox" id="fc"> قسط هالشهر لسا ما دفعته</label>'+
-  '<details'+(it?.remaining!=null||pre.amt?' open':'')+'><summary>بيخلص؟ اكتب قديش ضايل عليك كامل</summary><label class="f"><span>ضايل عليك كامل</span><input id="fr" class="num" inputmode="decimal" value="'+(it?.remaining??(pre.amt||''))+'" placeholder="فاضي = ما بيخلص (زي الكهربا)"></label><p class="sm mute" id="fe"></p></details>'+
-  foot('saveItem','احفظ')+(it?'<button class="link" data-a="delItem" data-id="'+it.id+'" style="color:var(--warm);display:block;margin:8px auto 0">احذفه</button>':''),()=>{
-    $('sin').dataset.id=id||'';$('sin').dataset.note=pre.note||'';
-    const chk=()=>{const d=parseInt($('fd').value);$('fcw').hidden=!(d<td&&(!it||!it.start))};
-    const est=()=>{const a=num('fa'),r=num('fr');$('fe').textContent=a>0&&r>0?'بيخلص خلال '+Math.ceil(r/a-1e-9)+' شهر':''};
-    $('fd').oninput=chk;$('fa').oninput=est;$('fr').oninput=est;chk();est()})}
-function saveItem(){const id=$('sin').dataset.id,name=$('fn').value.trim(),a=num('fa'),day=parseInt($('fd').value),rs=$('fr').value.trim();
-  if(!name)return toast('اكتب الاسم');if(a>0&&!(day>=1&&day<=31))return toast('اكتب يوم الدفع (من 1 لـ 31)');if(!a&&!rs)return toast('اكتب قديش كل شهر، أو قديش ضايل عليك');
-  const o=id?S.items.find(i=>i.id===id):{id:uid(),paid:{}};const rem=rs===''?null:num('fr');
-  if(rem!==o.remaining){o.orig=rem==null?null:r2(rem+(o.orig!=null&&o.remaining!=null?o.orig-o.remaining:0));o.remaining=rem}
-  o.name=name;o.monthly=a||null;
-  if(a&&(o.day!==day||!o.start)){const late=$('fc').checked;o.start=day>=T0().getDate()||late?ym(T0()):ymAdd(ym(T0()),1);for(const m in o.paid)if(m>=o.start)delete o.paid[m]}
-  o.day=a?day:null;if(!a)o.start=null;
-  if(!id)S.items.push(o);const nid=$('sin').dataset.note;if(nid)S.notes=S.notes.filter(x=>x.id!==nid);close();toast('انحفظ')}
+/* --- محوّش: إضافة وصرف --- */
+function moneySheet(kind) {
+  const spend = kind === 'spend';
+  openSheet('<h3>' + (spend ? 'صرفت من المحوّش' : 'إجتني مصاري') + '</h3>' +
+    '<p class="hint">' + (spend ? 'من المصاري اللي محوّشها للأقساط (معك ' + moneyText(S.box) + ').' : 'هدية، دين رجعلك، أي مصاري من غير الشغل. بتنحوّش للأقساط.') + '</p>' +
+    '<input class="huge num" id="s" inputmode="decimal" placeholder="0"><label class="f"><span>على شو؟ (مش ضروري)</span><input id="sn"></label>' +
+    '<div class="note" id="sp" hidden></div>' + footer('doMoney', spend ? 'صرفتها' : 'ضيفها'), () => {
+      $('sin').dataset.kind = kind;
+      $('s').oninput = () => {
+        const v = readNumber('s'), el = $('sp');
+        el.hidden = !(v > 0);
+        if (!(v > 0)) return;
+        const amt = spend ? Math.min(v, Math.max(0, S.box)) : v;
+        const t = today();
+        if (t.W > 0) {
+          const nb = simulate(2, null, {start: spend ? -amt : amt})[1];
+          el.innerHTML = (spend && v > amt ? 'معك بالمحوّش ' + money(amt) + ' بس، فبنسجّل ' + money(amt) + '.<br>' : '') + (nb.w ? 'هدف بكرة بيصير ' + money(nb.T) + ' بدل ' + moneyText(t.next) + '.' : 'بكرة عطلة.');
+          return;
+        }
+        const before = t.T, after = simulate(1, null, {start: spend ? -amt : amt})[0].T;
+        if (spend && amt <= 0) { el.innerHTML = 'المحوّش فاضي، فما في إشي ينخصم منه.'; return; }
+        let txt = spend && v > amt ? 'معك بالمحوّش ' + money(amt) + ' بس، فبنسجّل ' + money(amt) + '. الباقي من جيبك وما بيأثر.<br>' : '';
+        txt += after === before ? 'هدف اليوم ما بيتغيّر.' : 'هدف اليوم بيصير ' + money(after) + ' بدل ' + moneyText(before) + '.';
+        el.innerHTML = txt;
+      };
+    });
+}
+function doMoney() {
+  const kind = $('sin').dataset.kind, v = readNumber('s');
+  if (v <= 0) return toast('اكتب المبلغ (رقم أكبر من صفر)');
+  const amt = kind === 'spend' ? round2(Math.min(v, Math.max(0, S.box))) : v;
+  if (kind === 'spend' && amt <= 0) { closeSheet(); return toast('المحوّش فاضي، ما في إشي ينخصم'); }
+  S.log.push({id: uid(), date: dayKey(today0()), kind, amt, note: $('sn').value.trim()});
+  S.box = round2(S.box + (kind === 'spend' ? -amt : amt));
+  closeSheet();
+  toast(kind === 'spend' ? 'انسجّل صرف ' + moneyText(amt) : 'انحوّشت ' + moneyText(amt));
+}
 
-function sPay(id){const it=S.items.find(i=>i.id===id),e=nextOf(it);
-  open('<h3>دفعت '+esc(it.name)+'؟</h3><label class="f"><span>قديش دفعت؟</span><input id="p" class="huge num" inputmode="decimal" value="'+(e?e.amt:'')+'"></label><div class="note" id="pp"></div>'+foot('doPay','دفعت'),()=>{
-    $('sin').dataset.id=id;const upd=()=>{const v=num('p'),fb=Math.min(v,Math.max(0,S.box));$('pp').innerHTML=!v?'':fb>=v?'بينخصم من المحوّش، ويضل معك '+jd(S.box-v)+'.':'بينخصم '+jd(fb)+' من المحوّش، والباقي '+jd(v-fb)+' من جيبك.'};$('p').oninput=upd;upd()})}
-function doPay(){const it=S.items.find(i=>i.id===$('sin').dataset.id),e=nextOf(it),v=num('p');if(v<=0)return toast('اكتب المبلغ');
-  const fb=r2(Math.min(v,Math.max(0,S.box))),rec={id:uid(),date:dkey(T0()),kind:'pay',amt:v,fromBox:fb,note:it.name,itemId:it.id,ym:null,remDelta:0};
-  if(e&&v>=e.amt-.001){it.paid[e.ym]=1;rec.ym=e.ym}
-  if(it.remaining!=null){const nr=r2(Math.max(0,it.remaining-v));rec.remDelta=r2(it.remaining-nr);it.remaining=nr}
-  S.log.push(rec);S.box=r2(S.box-fb);close();
-  if(it.remaining!=null&&it.remaining<=.001){confetti();toast('خلص '+it.name+'! مبروك')}else toast('تمام، انسجّل')}
+/* --- قسط / دين --- */
+function itemSheet(id, pre = {}) {
+  const it = id ? S.items.find(i => i.id === id) : null, todayDate = today0().getDate();
+  openSheet('<h3>' + (it ? esc(it.name) : 'شو بتدفع؟') + '</h3>' +
+    '<label class="f"><span>الاسم</span><input id="fn" value="' + esc(it?.name || pre.name || '') + '"' + (it ? '' : ' data-focus') + '></label>' +
+    (it ? '' : picks('fn', ['قسط السيارة', 'الكهربا', 'الإيجار', 'دين'])) +
+    '<label class="f"><span>قديش بتدفع كل شهر؟</span><input id="fa" class="num" inputmode="decimal" value="' + (it?.monthly ?? '') + '" placeholder="إذا لسا ما بتعرف، خليه فاضي"></label>' +
+    '<label class="f"><span>بأي يوم بالشهر؟</span><input id="fd" inputmode="numeric" value="' + (it?.day ?? '') + '" placeholder="مثلاً 25"></label>' +
+    '<label class="check" id="fcw" hidden><input type="checkbox" id="fc"> قسط هالشهر لسا ما دفعته</label>' +
+    '<details' + (it?.remaining != null || pre.amt ? ' open' : '') + '><summary>بيخلص؟ اكتب قديش ضايل عليك كامل</summary>' +
+    '<label class="f"><span>ضايل عليك كامل</span><input id="fr" class="num" inputmode="decimal" value="' + (it?.remaining ?? (pre.amt || '')) + '" placeholder="فاضي = ما بيخلص (زي الكهربا)"></label><p class="sm mute" id="fe"></p></details>' +
+    footer('saveItem', 'احفظ') +
+    (it ? '<button class="link" data-a="delItem" data-id="' + it.id + '" style="color:var(--warm);display:block;margin:8px auto 0">احذفه</button>' : ''), () => {
+      $('sin').dataset.id = id || '';
+      $('sin').dataset.note = pre.note || '';
+      const thisMonth = monthKey(today0());
+      const checkLate = () => {
+        const d = readInt('fd');
+        const unpaidHere = !it || !it.paid[thisMonth];
+        $('fcw').hidden = !(d < todayDate && unpaidHere && (!it || !it.start || it.day !== d));
+      };
+      const estimate = () => {
+        const a = readNumber('fa'), r = readNumber('fr');
+        $('fe').textContent = a > 0 && r > 0 ? 'بيخلص خلال ' + Math.ceil(r / a - 1e-9) + ' شهر' : '';
+      };
+      $('fd').oninput = checkLate; $('fa').oninput = estimate; $('fr').oninput = estimate;
+      checkLate(); estimate();
+    });
+}
 
-function undo(id){const l=S.log.find(x=>x.id===id);if(!l)return;
-  if(l.kind==='work')S.box-=l.toBox;else if(l.kind==='extra')S.box-=l.amt;else if(l.kind==='spend')S.box+=l.amt;
-  else if(l.kind==='pay'){S.box+=l.fromBox;const it=S.items.find(i=>i.id===l.itemId);if(it){if(l.ym)delete it.paid[l.ym];if(it.remaining!=null)it.remaining=r2(it.remaining+(l.remDelta||0))}}
-  S.box=r2(S.box);S.log=S.log.filter(x=>x!==l);render();toast('انمسح')}
+function saveItem() {
+  const id = $('sin').dataset.id, name = $('fn').value.trim(), monthly = readNumber('fa'), day = readInt('fd');
+  const remText = $('fr').value.trim(), rem = remText === '' ? null : readNumber('fr');
+  if (!name) return toast('اكتب الاسم');
+  if (monthly < 0 || (rem != null && rem < 0)) return toast('المبالغ لازم تكون أكبر من صفر');
+  if (monthly > 0 && !(day >= 1 && day <= 31)) return toast('اكتب يوم الدفع (من 1 لـ 31)');
+  if (!monthly && !rem) return toast('اكتب قديش كل شهر، أو قديش ضايل عليك');
+  const o = id ? S.items.find(i => i.id === id) : {id: uid(), paid: {}};
+  if (rem !== o.remaining) {
+    const alreadyPaid = o.orig != null && o.remaining != null ? o.orig - o.remaining : 0;
+    o.orig = rem == null ? null : round2(rem + alreadyPaid);
+    o.remaining = rem;
+  }
+  o.name = name;
+  o.monthly = monthly || null;
+  if (monthly) {
+    const thisMonth = monthKey(today0()), unpaidHere = !$('fcw').hidden && $('fc').checked;
+    if (!o.start) o.start = firstMonth(day, unpaidHere);
+    else if (o.day !== day && !o.paid[thisMonth] && o.start <= thisMonth && day < today0().getDate() && !unpaidHere && dueDate(thisMonth, o.day) >= today0()) {
+      /* اليوم الجديد فات هالشهر: قسط هالشهر بيصير الشهر الجاي (ما بنمسح أي دفعة مسجّلة) */
+      o.start = addMonths(thisMonth, 1);
+    }
+    o.day = day;
+  } else { o.day = null; o.start = null; }
+  if (!id) S.items.push(o);
+  const noteId = $('sin').dataset.note;
+  if (noteId) S.notes = S.notes.filter(x => x.id !== noteId);
+  closeSheet();
+  toast('انحفظ');
+}
 
-function sHistory(){const K={work:'شغل',extra:'مصاري من برّا',spend:'صرف من المحوّش',pay:'دفع'};
-  const li=S.log.slice().reverse().slice(0,60).map(l=>'<div class="ob"><div class="t"><b>'+K[l.kind]+'</b> '+jd(l.amt)+(l.note?' · '+esc(l.note):'')+'<div class="sm mute">'+dName(pdate(l.date))+'</div></div><button class="btn small" data-a="undo" data-id="'+l.id+'">امسح</button></div>').join('');
-  open('<h3>كل اللي سجّلته</h3>'+(li||'<p class="mute">لسا ما في إشي.</p>')+'<button class="btn w" style="margin-top:14px" data-a="close">رجوع</button>')}
+/* --- الدفع --- */
+function paySheet(id) {
+  const it = S.items.find(i => i.id === id), e = nextDue(it);
+  openSheet('<h3>دفعت ' + esc(it.name) + '؟</h3>' + (e ? '<p class="hint">قسط ' + dayName(e.due) + '.</p>' : '') +
+    '<label class="f"><span>قديش دفعت؟</span><input id="p" class="huge num" inputmode="decimal" value="' + (e ? e.amt : '') + '"></label><div class="note" id="pp"></div>' +
+    footer('doPay', 'دفعت'), () => {
+      $('sin').dataset.id = id;
+      const upd = () => {
+        const v = readNumber('p'), fromBox = Math.min(v, Math.max(0, S.box));
+        $('pp').innerHTML = !(v > 0) ? '' : fromBox >= v ? 'بينخصم من المحوّش، ويضل معك ' + money(S.box - v) + '.'
+          : 'بينخصم ' + money(fromBox) + ' من المحوّش، والباقي ' + money(v - fromBox) + ' من جيبك.';
+      };
+      $('p').oninput = upd; upd();
+    });
+}
+function doPay() {
+  const it = S.items.find(i => i.id === $('sin').dataset.id), e = nextDue(it), v = readNumber('p');
+  if (v <= 0) return toast('اكتب المبلغ (رقم أكبر من صفر)');
+  const fromBox = round2(Math.min(v, Math.max(0, S.box)));
+  const rec = {id: uid(), date: dayKey(today0()), kind: 'pay', amt: v, fromBox, note: it.name, itemId: it.id,
+    before: {paid: Object.assign({}, it.paid), partial: Object.assign({}, it.partial || {}), remaining: it.remaining}};
+  /* المبلغ بيتوزّع على الأشهر بالترتيب: شهر كامل، وإذا ضل إشي بيروح للشهر اللي بعده */
+  let rest = v;
+  for (const ev of dueEvents(it, addDays(today0(), 3650))) {
+    if (rest <= 0.001) break;
+    const take = Math.min(rest, ev.amt);
+    if (take >= ev.amt - 0.001) { it.paid[ev.ym] = 1; if (it.partial) delete it.partial[ev.ym]; }
+    else { it.partial = it.partial || {}; it.partial[ev.ym] = round2((it.partial[ev.ym] || 0) + take); }
+    rest = round2(rest - take);
+  }
+  if (it.remaining != null) it.remaining = round2(Math.max(0, it.remaining - v));
+  S.log.push(rec);
+  S.box = round2(S.box - fromBox);
+  closeSheet();
+  if (isFinished(it)) { confetti(); toast('خلص ' + it.name + '! مبروك'); } else toast('تمام، انسجّل');
+}
 
-/* ===== البداية ===== */
-const ILL='<svg width="220" height="140" viewBox="0 0 220 140"><circle cx="110" cy="70" r="66" fill="#1537c9"/><rect x="52" y="44" width="104" height="52" rx="14" fill="none" stroke="#fff" stroke-width="6"/><rect x="159" y="60" width="9" height="20" rx="3" fill="#fff"/><rect x="61" y="53" width="66" height="34" rx="8" fill="#c8f03c"/><path d="M112 52l-14 22h12l-4 18 16-24h-12z" fill="#0f1219"/></svg>';
-let step=0,obItems=[];
-function sStart(){const S3=[
-  ()=>'<div style="text-align:center">'+ILL+'<h3 style="font-size:27px">كل يوم رقم واحد</h3><p style="font-size:19px;margin:6px 0">بقلك قديش تجيب اليوم.<br>إذا جبته، كل أقساطك ماشية صح.<br>وإذا تعبت، عطّل وأنا بوزّع الباقي.</p><p class="hint">معلوماتك على تلفونك بس.</p></div>',
-  ()=>'<h3>شو بتدفع كل شهر؟</h3><p class="hint">قسط السيارة، الكهربا، أي دين... بتقدر تضيف وتعدّل بعدين.</p>'+obItems.map((x,i)=>'<div class="ob"><div class="t"><b>'+esc(x.name)+'</b> · '+jd(x.monthly)+' يوم '+x.day+'</div><button class="btn small" data-a="obDel" data-i="'+i+'">شيل</button></div>').join('')+
-    '<label class="f"><span>الاسم</span><input id="on" data-focus></label>'+picks('on',['قسط السيارة','الكهربا','الإيجار'])+'<div class="row"><label class="f" style="flex:1 1 120px;margin:10px 0"><span>كل شهر</span><input id="oa" class="num" inputmode="decimal" placeholder="250"></label><label class="f" style="flex:1 1 120px;margin:10px 0"><span>بأي يوم؟</span><input id="od" inputmode="numeric" placeholder="25"></label></div><button class="btn w" data-a="obAdd">+ ضيفه</button>',
-  ()=>'<h3>قديش بدك تاخذ لحالك كل يوم؟</h3><p class="hint">مصروفك. بنطلّعه من شغل كل يوم قبل الأقساط.</p><input id="q" class="huge num" inputmode="decimal" value="'+(S.allowDay||'')+'" placeholder="0">'+picks('q',[0,3,5,10])+'<p style="font-weight:800;margin:18px 0 4px">يوم عطلتك</p><div class="picks" id="off">'+DAYS.map((d,i)=>'<button type="button" class="pick" data-d="'+i+'" aria-pressed="'+S.offDays.includes(i)+'">'+DS[i]+'</button>').join('')+'</div>'];
-  const last=step===S3.length-1;
-  open('<div class="dots">'+S3.map((_,i)=>'<i'+(i===step?' class="on"':'')+'></i>').join('')+'</div>'+S3[step]()+'<div class="row" style="margin-top:18px"><button class="btn pri" data-a="next">'+(step===0?'يلا':last?'خلصنا':'التالي')+'</button>'+(step?'<button class="btn" data-a="prev">رجوع</button>':'')+'</div>'+(step===0?'<button class="link" data-a="demo" style="display:block;margin:10px auto 0">بدي أجرّب بأرقام مثال أول</button>':''),null,!S.setup)}
-function obAdd(silent){const n=$('on')?.value.trim(),a=num('oa'),d=parseInt($('od')?.value);if(!n&&!a)return true;
-  if(!n||!a||!(d>=1&&d<=31)){toast('اكتب الاسم والمبلغ ويوم الدفع');return false}obItems.push({name:n,monthly:a,day:d});if(!silent)sStart();return true}
-function next(){if(step===1){if(!obAdd(true))return}
-  if(step===2){S.allowDay=num('q');S.offDays=[...$('off').querySelectorAll('[aria-pressed=true]')].map(b=>+b.dataset.d);
-    const td=T0().getDate();for(const x of obItems)S.items.push({id:uid(),name:x.name,monthly:x.monthly,day:x.day,start:x.day>=td?ym(T0()):ymAdd(ym(T0()),1),remaining:null,orig:null,paid:{}});
-    obItems=[];S.setup=true;close();toast('جاهز! هاد رقمك لليوم');return}
-  step++;sStart()}
-function sSettings(){open('<h3>الإعدادات</h3><label class="f"><span>مصروفك كل يوم شغل</span><input id="g-a" class="num" inputmode="decimal" value="'+allow()+'"></label><div class="f"><span style="font-weight:800">أيام العطلة الثابتة</span><div class="picks" id="off">'+DAYS.map((d,i)=>'<button type="button" class="pick" data-d="'+i+'" aria-pressed="'+S.offDays.includes(i)+'">'+DS[i]+'</button>').join('')+'</div></div><label class="f"><span>محوّش للأقساط (عدّله إذا غلط)</span><input id="g-b" class="num" inputmode="decimal" value="'+S.box+'"></label>'+foot('saveSet','احفظ')+
-  '<div class="card" style="margin-top:18px"><button class="btn w" data-a="history">كل اللي سجّلته</button><button class="btn w" style="margin-top:10px" data-a="backup">خبّي نسخة على واتساب</button><button class="link" data-a="restore">رجّع معلوماتي من نسخة</button></div><button class="link" data-a="reset" style="color:var(--warm);display:block;margin:auto">امسح كل إشي وابدأ من جديد</button>')}
-function saveSet(){S.allowDay=num('g-a');S.offDays=[...$('off').querySelectorAll('[aria-pressed=true]')].map(b=>+b.dataset.d);const nb=num('g-b');
-  if(nb!==S.box){S.log.push({id:uid(),date:dkey(T0()),kind:nb>S.box?'extra':'spend',amt:r2(Math.abs(nb-S.box)),note:'تعديل'});S.box=nb}close();toast('انحفظ')}
-function sBackup(){const txt='نسخة مشوار '+dkey(T0())+'\n'+JSON.stringify(S);
-  open('<h3>خبّي نسخة</h3><p class="hint">ابعت الرسالة لحالك على واتساب. إذا ضاعت معلوماتك، بترجّعها من الإعدادات.</p><a class="btn lime w" id="wa" href="https://wa.me/?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">ابعتها على واتساب</a><button class="btn w" style="margin-top:10px" data-a="copyB">أو انسخها</button><textarea id="bt" readonly style="width:100%;height:70px;margin-top:10px;direction:ltr;font-size:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mute)">'+esc(txt)+'</textarea><button class="btn w" style="margin-top:10px" data-a="close">رجوع</button>',()=>{$('wa').onclick=()=>{S.lastBackup=dkey(T0());save()}})}
-function demo(){const t=T0(),m=ym(t),n=ymAdd(m,1);
-  S=Object.assign(fresh(),{demo:true,setup:true,allowDay:5,offDays:[5],box:40,notes:[{id:uid(),name:'حق كتب',amt:35}],items:[
-   {id:uid(),name:'قسط السيارة',monthly:250,day:25,start:t.getDate()<=25?m:n,remaining:7500,orig:7500,paid:{}},
-   {id:uid(),name:'الكهربا',monthly:60,day:5,start:t.getDate()<=5?m:n,remaining:null,orig:null,paid:{}},
-   {id:uid(),name:'دين أبو محمد',monthly:100,day:1,start:n,remaining:600,orig:600,paid:{}},
-   {id:uid(),name:'دين خالي',monthly:null,day:null,start:null,remaining:400,orig:400,paid:{}}]});
-  close();toast('هاي أرقام مثال')}
+/* --- التراجع عن أي تسجيل --- */
+function undo(id) {
+  const l = S.log.find(x => x.id === id);
+  if (!l) return;
+  if (l.kind === 'work') S.box -= l.toBox;
+  else if (l.kind === 'extra') S.box -= l.amt;
+  else if (l.kind === 'spend') S.box += l.amt;
+  else if (l.kind === 'pay') {
+    S.box += l.fromBox ?? l.amt;
+    const it = S.items.find(i => i.id === l.itemId);
+    if (it && l.before) { it.paid = l.before.paid; it.partial = l.before.partial; it.remaining = l.before.remaining; }
+    else if (it) { if (l.ym) delete it.paid[l.ym]; if (it.remaining != null) it.remaining = round2(it.remaining + (l.remDelta || 0)); }
+  }
+  S.log = S.log.filter(x => x !== l);
+  if (l.kind === 'work') resplitDay(l.date);
+  S.box = round2(Math.max(0, S.box));
+  render();
+  toast('انمسح');
+}
 
-let tt;function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.appendChild(d);clearTimeout(tt);tt=setTimeout(()=>d.remove(),2800)}
-function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=['#1537c9','#c8f03c','#0f1219','#ff7a1a'];for(let i=0;i<46;i++){const e=document.createElement('i');e.className='cf';e.style.left=Math.random()*100+'vw';e.style.background=c[i%4];e.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),2300)}}
+/* بعد مسح شغل: بنعيد تقسيم المصروف على باقي شغل نفس اليوم */
+function resplitDay(k) {
+  let budget = allowance();
+  for (const w of logsOn(k, 'work')) {
+    const pk = round2(Math.min(w.amt, budget)), tb = round2(w.amt - pk);
+    S.box += tb - w.toBox;
+    w.pocket = pk; w.toBox = tb; budget -= pk;
+  }
+}
 
-document.addEventListener('click',async e=>{
-  if(e.target.id==='sheet'){if(!lock)close();return}
-  const fill=e.target.closest('[data-fill]');if(fill){const i=$(fill.dataset.fill);i.value=fill.dataset.v;i.dispatchEvent(new Event('input'));return}
-  const od=e.target.closest('#off [data-d]');if(od){od.setAttribute('aria-pressed',od.getAttribute('aria-pressed')!=='true');return}
-  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
-  switch(a){
-   case'home':view='home';render();scrollTo(0,0);break;case'go':view=b.dataset.v;render();scrollTo(0,0);break;
-   case'work':sWork();break;case'saveWork':saveWork();break;
-   case'day':sDay(b.dataset.k);break;case'setday':setDay(b.dataset.k,b.dataset.m);break;
-   case'money':sMoney(b.dataset.k);break;case'doMoney':doMoney();break;
-   case'add':sItem();break;case'edit':sItem(id);break;case'saveItem':saveItem();break;
-   case'delItem':open('<h3>تحذف '+esc(S.items.find(i=>i.id===id).name)+'؟</h3><p>ما بيرجع بعد الحذف.</p>'+foot('delYes','احذف'),()=>{$('sin').dataset.id=id});break;
-   case'delYes':S.items=S.items.filter(i=>i.id!==$('sin').dataset.id);close();break;
-   case'pay':sPay(id);break;case'doPay':doPay();break;case'undo':undo(id);if(!$('sheet').hidden)sHistory();break;case'history':sHistory();break;
-   case'noteAdd':open('<h3>شغلة على جنب</h3><label class="f"><span>شو هي؟</span><input id="xn" data-focus></label>'+picks('xn',['حق كتب','دين لصاحبي'])+'<label class="f"><span>قديش؟ (مش ضروري)</span><input id="xa" class="num" inputmode="decimal"></label>'+foot('noteSave','احفظ'));break;
-   case'noteSave':{const n=$('xn').value.trim();if(!n)return toast('اكتب شو هي');S.notes.push({id:uid(),name:n,amt:num('xa')});close();break}
-   case'noteDone':{const x=S.notes.find(y=>y.id===id);open('<h3>'+esc(x.name)+'</h3><button class="choice" data-a="noteGone" data-id="'+id+'"><b>خلصت، شطبها</b><span>ما بتأثر على أي حساب</span></button><button class="choice" data-a="noteToItem" data-id="'+id+'"><b>صارت شغلة كبيرة</b><span>حوّلها لقسط أو دين بالحساب</span></button><button class="btn w" data-a="close">رجوع</button>');break}
-   case'noteGone':S.notes=S.notes.filter(y=>y.id!==id);close();toast('شطبناها');break;
-   case'noteToItem':{const x=S.notes.find(y=>y.id===id);sItem(null,{name:x.name,amt:x.amt,note:id});break}
-   case'close':close();break;
-   case'settings':S.setup?sSettings():sStart();break;case'saveSet':saveSet();break;
-   case'next':next();break;case'prev':step--;sStart();break;case'demo':demo();break;
-   case'obAdd':obAdd();break;case'obDel':obItems.splice(+b.dataset.i,1);sStart();break;
-   case'demoEnd':S=fresh();save();step=0;render();sStart();break;
-   case'backup':sBackup();break;
-   case'copyB':try{await navigator.clipboard.writeText($('bt').value);S.lastBackup=dkey(T0());save();toast('انسخت')}catch(err){$('bt').select();toast('اكبس مطوّل على النص وانسخه')}break;
-   case'restore':open('<h3>رجّع معلوماتك</h3><p class="hint">الصق رسالة النسخة كاملة هون.</p><textarea id="rs" style="width:100%;height:140px;direction:ltr;border-radius:12px;border:1px solid var(--line);background:var(--bg)"></textarea>'+foot('doRestore','رجّع'));break;
-   case'doRestore':try{const s=$('rs').value,o=JSON.parse(s.slice(s.indexOf('{')));const n=o&&o.v===3?Object.assign(fresh(),o):o&&o.v===2?migrate(o):null;if(!n)throw 0;S=n;close();toast('رجعت معلوماتك')}catch(err){toast('النص مش نسخة صحيحة')}break;
-   case'reset':open('<h3>تمسح كل إشي؟</h3><p>كل معلوماتك بتنمسح وما بترجع.</p>'+foot('resetYes','امسح'));break;
-   case'resetYes':S=fresh();save();step=0;view='home';render();sStart();break;
-  }});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!lock)close()});
-render();if(!S.setup)sStart();
-try{if(window.top===window&&location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
+function historySheet() {
+  const K = {work: 'شغل', extra: 'مصاري من برّا', spend: 'صرف من المحوّش', pay: 'دفع'};
+  const rows = S.log.slice().reverse().slice(0, 60).map(l =>
+    '<div class="ob"><div class="t"><b>' + K[l.kind] + '</b> ' + money(l.amt) + (l.note ? ' · ' + esc(l.note) : '') +
+    '<div class="sm mute">' + dayName(parseDay(l.date)) + '</div></div><button class="btn small" data-a="undo" data-id="' + l.id + '">امسح</button></div>').join('');
+  openSheet('<h3>كل اللي سجّلته</h3>' + (rows || '<p class="mute">لسا ما في إشي.</p>') + '<button class="btn w" style="margin-top:14px" data-a="close">رجوع</button>');
+  $('sin').dataset.view = 'history';
+}
+
+/* ===== البداية (3 شاشات، وبتنحفظ أول بأول) ===== */
+const WELCOME_ART = '<svg width="220" height="140" viewBox="0 0 220 140"><circle cx="110" cy="70" r="66" fill="#1537c9"/><rect x="52" y="44" width="104" height="52" rx="14" fill="none" stroke="#fff" stroke-width="6"/><rect x="159" y="60" width="9" height="20" rx="3" fill="#fff"/><rect x="61" y="53" width="66" height="34" rx="8" fill="#c8f03c"/><path d="M112 52l-14 22h12l-4 18 16-24h-12z" fill="#0f1219"/></svg>';
+const START_STEPS = [
+  () => '<div style="text-align:center">' + WELCOME_ART + '<h3 style="font-size:27px">كل يوم رقم واحد</h3><p style="font-size:19px;margin:6px 0">بقلك قديش تجيب اليوم.<br>إذا جبته، كل أقساطك ماشية صح.<br>وإذا تعبت، عطّل وأنا بوزّع الباقي.</p><p class="hint">معلوماتك على تلفونك بس.</p></div>',
+  () => '<h3>شو بتدفع كل شهر؟</h3><p class="hint">قسط السيارة، الكهربا، أي دين... بتقدر تضيف وتعدّل بعدين.</p>' +
+    S.items.map((x, i) => '<div class="ob"><div class="t"><b>' + esc(x.name) + '</b> · ' + money(x.monthly) + ' يوم ' + x.day + '</div><button class="btn small" data-a="obDel" data-i="' + i + '">شيل</button></div>').join('') +
+    '<label class="f"><span>الاسم</span><input id="on" data-focus></label>' + picks('on', ['قسط السيارة', 'الكهربا', 'الإيجار']) +
+    '<div class="row"><label class="f" style="flex:1 1 120px;margin:10px 0"><span>كل شهر</span><input id="oa" class="num" inputmode="decimal" placeholder="250"></label>' +
+    '<label class="f" style="flex:1 1 120px;margin:10px 0"><span>بأي يوم؟</span><input id="od" inputmode="numeric" placeholder="25"></label></div>' +
+    '<button class="btn w" data-a="obAdd">+ ضيفه</button>',
+  () => '<h3>قديش بدك تاخذ لحالك كل يوم؟</h3><p class="hint">مصروفك. بنطلّعه من شغل كل يوم قبل الأقساط.</p>' +
+    '<input id="q" class="huge num" inputmode="decimal" value="' + (S.allowDay || '') + '" placeholder="0">' + picks('q', [0, 3, 5, 10]) +
+    '<p style="font-weight:800;margin:18px 0 4px">يوم عطلتك</p>' + offDayPicker(),
+  () => '<h3>معك مصاري محوّشة للأقساط هلأ؟</h3><p class="hint">مصاري جمعتها للقسط الجاي. إذا ما في، خليها 0.</p>' +
+    '<input id="q2" class="huge num" inputmode="decimal" value="' + (S.box || '') + '" placeholder="0">'
+];
+function startSheet() {
+  const step = S.obStep || 0, last = step === START_STEPS.length - 1;
+  openSheet('<div class="dots">' + START_STEPS.map((_, i) => '<i' + (i === step ? ' class="on"' : '') + '></i>').join('') + '</div>' + START_STEPS[step]() +
+    '<div class="row" style="margin-top:18px"><button class="btn pri" data-a="next">' + (step === 0 ? 'يلا' : last ? 'خلصنا' : 'التالي') + '</button>' +
+    (step ? '<button class="btn" data-a="prev">رجوع</button>' : '') + '</div>' +
+    (step === 0 ? '<button class="link" data-a="demo" style="display:block;margin:10px auto 0">بدي أجرّب بأرقام مثال أول</button>' : ''), null, !S.setup);
+}
+/* بيضيف القسط فوراً للمعلومات المحفوظة، عشان ما يضيع إذا سكّر التطبيق */
+function startAddItem(quiet) {
+  const name = $('on')?.value.trim(), amount = readNumber('oa'), day = readInt('od');
+  if (!name && !amount) return true;
+  if (!name || !(amount > 0) || !(day >= 1 && day <= 31)) { toast('اكتب الاسم والمبلغ ويوم الدفع'); return false; }
+  S.items.push({id: uid(), name, monthly: amount, day, start: firstMonth(day, false), remaining: null, orig: null, paid: {}});
+  save();
+  if (!quiet) startSheet();
+  return true;
+}
+function startNext() {
+  const step = S.obStep || 0;
+  if (step === 1 && !startAddItem(true)) return;
+  if (step === 2) {
+    const off = readOffDays();
+    if (off.length === 7) return toast('خلّي يوم شغل واحد على الأقل');
+    S.allowDay = Math.max(0, readNumber('q'));
+    S.offDays = off;
+  }
+  if (step === 3) {
+    S.box = Math.max(0, readNumber('q2'));
+    S.setup = true; S.obStep = 0;
+    closeSheet();
+    return toast(S.items.length ? 'جاهز! هاد رقمك لليوم' : 'ضيف أقساطك لما تجهز');
+  }
+  S.obStep = step + 1; save(); startSheet();
+}
+
+/* ===== الإعدادات والنسخة الاحتياطية ===== */
+function settingsSheet() {
+  const canUndoRestore = !!localStorage.getItem(BEFORE_RESTORE_KEY);
+  openSheet('<h3>الإعدادات</h3>' +
+    '<label class="f"><span>مصروفك كل يوم شغل</span><input id="g-a" class="num" inputmode="decimal" value="' + allowance() + '"></label>' +
+    '<div class="f"><span style="font-weight:800">أيام العطلة الثابتة</span>' + offDayPicker() + '</div>' +
+    '<label class="f"><span>محوّش للأقساط (عدّله إذا غلط)</span><input id="g-b" class="num" inputmode="decimal" value="' + S.box + '"></label>' +
+    footer('saveSet', 'احفظ') +
+    '<div class="card" style="margin-top:18px"><button class="btn w" data-a="history">كل اللي سجّلته</button>' +
+    '<button class="btn w" style="margin-top:10px" data-a="backup">خبّي نسخة على واتساب</button>' +
+    '<button class="link" data-a="restore">رجّع معلوماتي من نسخة</button>' +
+    (canUndoRestore ? '<button class="link" data-a="undoRestore" style="display:block">رجّع اللي كان قبل آخر استرجاع</button>' : '') + '</div>' +
+    '<button class="link" data-a="reset" style="color:var(--warm);display:block;margin:auto">امسح كل إشي وابدأ من جديد</button>');
+}
+function saveSettings() {
+  const off = readOffDays();
+  if (off.length === 7) return toast('خلّي يوم شغل واحد على الأقل');
+  S.allowDay = Math.max(0, readNumber('g-a'));
+  S.offDays = off;
+  const nb = Math.max(0, readNumber('g-b'));
+  if (nb !== S.box) {
+    S.log.push({id: uid(), date: dayKey(today0()), kind: nb > S.box ? 'extra' : 'spend', amt: round2(Math.abs(nb - S.box)), note: 'تعديل'});
+    S.box = nb;
+  }
+  closeSheet();
+  toast('انحفظ');
+}
+/* نسخة خفيفة: كل الأقساط والمحوّش، وآخر شهرين من السجل بس (عشان رسالة واتساب ما تكبر) */
+function backupText() {
+  const t = today0(), recent = k => daysBetween(parseDay(k), t) <= BACKUP_HISTORY_DAYS;
+  const dayT = {};
+  for (const k in S.dayT) if (recent(k)) dayT[k] = S.dayT[k];
+  const copy = Object.assign({}, S, {log: S.log.filter(l => recent(l.date)), dayT});
+  return 'نسخة مشوار ' + dayKey(t) + '\n' + JSON.stringify(copy);
+}
+function backupSheet() {
+  const txt = backupText();
+  openSheet('<h3>خبّي نسخة</h3><p class="hint">ابعت الرسالة لحالك على واتساب. إذا ضاعت معلوماتك، بترجّعها من الإعدادات.</p>' +
+    '<a class="btn lime w" id="wa" href="https://wa.me/?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">ابعتها على واتساب</a>' +
+    '<button class="btn pri w" id="sentB" style="margin-top:10px" data-a="sentB" hidden>بعتها، تمام</button>' +
+    '<button class="btn w" style="margin-top:10px" data-a="copyB">أو انسخها</button>' +
+    '<textarea id="bt" readonly style="width:100%;height:70px;margin-top:10px;direction:ltr;font-size:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mute)">' + esc(txt) + '</textarea>' +
+    '<button class="btn w" style="margin-top:10px" data-a="close">رجوع</button>', () => {
+      $('wa').onclick = () => { $('sentB').hidden = false; };
+    });
+}
+let pendingRestore = null;
+function restoreSheet() {
+  openSheet('<h3>رجّع معلوماتك</h3><p class="hint">الصق رسالة النسخة كاملة هون.</p><textarea id="rs" style="width:100%;height:140px;direction:ltr;border-radius:12px;border:1px solid var(--line);background:var(--bg)"></textarea>' + footer('checkRestore', 'التالي'));
+}
+function checkRestore() {
+  try {
+    const s = $('rs').value, o = JSON.parse(s.slice(s.indexOf('{')));
+    pendingRestore = o && o.v === 3 ? Object.assign(freshState(), o) : o && o.v === 2 ? migrateV2(o) : null;
+    if (!pendingRestore) throw 0;
+  } catch (e) { return toast('النص مش نسخة صحيحة'); }
+  openSheet('<h3>متأكد؟</h3><p>النسخة فيها ' + pendingRestore.items.length + ' أقساط، ومحوّش ' + moneyText(pendingRestore.box) + '.<br>معلوماتك الحالية رح تتبدّل فيها. بنحتفظ بنسخة منها لو بدك ترجع.</p>' + footer('doRestore', 'رجّعها'));
+}
+function doRestore() {
+  try { localStorage.setItem(BEFORE_RESTORE_KEY, JSON.stringify(S)); } catch (e) {}
+  S = pendingRestore; pendingRestore = null; S.setup = true;
+  closeSheet();
+  toast('رجعت معلوماتك');
+}
+function undoRestore() {
+  try { S = Object.assign(freshState(), JSON.parse(localStorage.getItem(BEFORE_RESTORE_KEY))); localStorage.removeItem(BEFORE_RESTORE_KEY); }
+  catch (e) { return toast('ما في إشي أرجّعه'); }
+  closeSheet();
+  toast('رجعت المعلومات اللي كانت قبل الاسترجاع');
+}
+
+function loadDemo() {
+  const t = today0(), m = monthKey(t), n = addMonths(m, 1);
+  S = Object.assign(freshState(), {demo: true, setup: true, allowDay: 5, offDays: [5], box: 40, notes: [{id: uid(), name: 'حق كتب', amt: 35}], items: [
+    {id: uid(), name: 'قسط السيارة', monthly: 250, day: 25, start: t.getDate() <= 25 ? m : n, remaining: 7500, orig: 7500, paid: {}},
+    {id: uid(), name: 'الكهربا', monthly: 60, day: 5, start: t.getDate() <= 5 ? m : n, remaining: null, orig: null, paid: {}},
+    {id: uid(), name: 'دين أبو محمد', monthly: 100, day: 1, start: n, remaining: 600, orig: 600, paid: {}},
+    {id: uid(), name: 'دين خالي', monthly: null, day: null, start: null, remaining: 400, orig: 400, paid: {}}]});
+  closeSheet();
+  toast('هاي أرقام مثال');
+}
+
+/* ===== رسائل واحتفال ===== */
+let toastTimer;
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const d = document.createElement('div');
+  d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = msg;
+  document.body.appendChild(d);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => d.remove(), 2800);
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const colors = ['#1537c9', '#c8f03c', '#0f1219', '#ff7a1a'];
+  for (let i = 0; i < 46; i++) {
+    const e = document.createElement('i');
+    e.className = 'cf'; e.style.left = Math.random() * 100 + 'vw'; e.style.background = colors[i % 4]; e.style.animationDelay = Math.random() * 0.4 + 's';
+    document.body.appendChild(e);
+    setTimeout(() => e.remove(), 2300);
+  }
+}
+
+/* ===== الكبسات ===== */
+const ACTIONS = {
+  home: () => { view = 'home'; render(); scrollTo(0, 0); },
+  go: b => { view = b.dataset.v; render(); scrollTo(0, 0); },
+  work: workSheet, saveWork,
+  day: b => daySheet(b.dataset.k), setday: b => setDay(b.dataset.k, b.dataset.m),
+  money: b => moneySheet(b.dataset.k), doMoney,
+  add: () => itemSheet(), edit: b => itemSheet(b.dataset.id), saveItem,
+  delItem: b => openSheet('<h3>تحذف ' + esc(S.items.find(i => i.id === b.dataset.id).name) + '؟</h3><p>ما بيرجع بعد الحذف.</p>' + footer('delYes', 'احذف'), () => { $('sin').dataset.id = b.dataset.id; }),
+  delYes: () => { S.items = S.items.filter(i => i.id !== $('sin').dataset.id); closeSheet(); toast('انحذف'); },
+  pay: b => paySheet(b.dataset.id), doPay,
+  undo: b => { const inHistory = !$('sheet').hidden && $('sin').dataset.view === 'history'; undo(b.dataset.id); if (inHistory) historySheet(); },
+  history: historySheet,
+  noteAdd: () => openSheet('<h3>شغلة على جنب</h3><label class="f"><span>شو هي؟</span><input id="xn" data-focus></label>' + picks('xn', ['حق كتب', 'دين لصاحبي']) + '<label class="f"><span>قديش؟ (مش ضروري)</span><input id="xa" class="num" inputmode="decimal"></label>' + footer('noteSave', 'احفظ')),
+  noteSave: () => {
+    const n = $('xn').value.trim();
+    if (!n) return toast('اكتب شو هي');
+    S.notes.push({id: uid(), name: n, amt: Math.max(0, readNumber('xa'))});
+    closeSheet();
+  },
+  noteDone: b => {
+    const x = S.notes.find(y => y.id === b.dataset.id);
+    openSheet('<h3>' + esc(x.name) + '</h3><button class="choice" data-a="noteGone" data-id="' + x.id + '"><b>خلصت، شطبها</b><span>ما بتأثر على أي حساب</span></button>' +
+      '<button class="choice" data-a="noteToItem" data-id="' + x.id + '"><b>صارت شغلة كبيرة</b><span>حوّلها لقسط أو دين بالحساب</span></button><button class="btn w" data-a="close">رجوع</button>');
+  },
+  noteGone: b => { S.notes = S.notes.filter(y => y.id !== b.dataset.id); closeSheet(); toast('شطبناها'); },
+  noteToItem: b => { const x = S.notes.find(y => y.id === b.dataset.id); itemSheet(null, {name: x.name, amt: x.amt, note: x.id}); },
+  close: closeSheet,
+  settings: () => S.setup ? settingsSheet() : startSheet(), saveSet: saveSettings,
+  next: startNext, prev: () => { S.obStep = Math.max(0, (S.obStep || 0) - 1); save(); startSheet(); },
+  demo: loadDemo, obAdd: () => startAddItem(false),
+  obDel: b => { S.items.splice(+b.dataset.i, 1); save(); startSheet(); },
+  demoEnd: () => { S = freshState(); save(); view = 'home'; render(); startSheet(); },
+  backup: backupSheet,
+  sentB: () => { S.lastBackup = dayKey(today0()); closeSheet(); toast('ممتاز، معلوماتك بأمان'); },
+  copyB: async () => {
+    try { await navigator.clipboard.writeText($('bt').value); S.lastBackup = dayKey(today0()); save(); toast('انسخت'); }
+    catch (err) { $('bt').select(); toast('اكبس مطوّل على النص وانسخه'); }
+  },
+  restore: restoreSheet, checkRestore, doRestore, undoRestore,
+  reset: () => openSheet('<h3>تمسح كل إشي؟</h3><p>كل معلوماتك بتنمسح وما بترجع. إذا بدك، خبّي نسخة أول.</p>' + footer('resetYes', 'امسح')),
+  resetYes: () => { S = freshState(); save(); view = 'home'; render(); startSheet(); },
+};
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'sheet') { if (!sheetLocked) closeSheet(); return; }
+  const fill = e.target.closest('[data-fill]');
+  if (fill) { const i = $(fill.dataset.fill); i.value = fill.dataset.v; i.dispatchEvent(new Event('input')); return; }
+  const off = e.target.closest('#off [data-d]');
+  if (off) { off.setAttribute('aria-pressed', off.getAttribute('aria-pressed') !== 'true'); return; }
+  const b = e.target.closest('[data-a]');
+  if (b && ACTIONS[b.dataset.a]) ACTIONS[b.dataset.a](b);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden && !sheetLocked) closeSheet(); });
+
+/* ===== تشغيل ===== */
+let shownDay = dayKey(today0());
+function refreshIfNewDay() {
+  if (dayKey(today0()) === shownDay) return;
+  shownDay = dayKey(today0());
+  if ($('sheet').hidden) render();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshIfNewDay(); });
+window.addEventListener('focus', refreshIfNewDay);
+setInterval(refreshIfNewDay, 60000);
+
+loadState();
+render();
+if (!S.setup) startSheet();
+try { if (window.top === window && location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); } catch (e) {}
 }
 </script>
 </body>
