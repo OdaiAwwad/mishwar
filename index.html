@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1537c9">
+<title>مشوار</title>
+<meta name="claude:search" content="تطبيق ويب عربي بسيط لسائق توصيل: يقول له كل يوم كم لازم يجيب حتى يلحق أقساطه وديونه، مع بطارية تمتلئ وهو يسجّل شغله. يحسب أثر العطلة أو الصرف قبل حدوثه، ويعرض الديون بأشرطة صحة، مع سلسلة أيام وشارات إنجاز. يشبه متتبع أرباح السائقين ومخطط سداد الديون.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: صاحب بجنبك بالسيارة: جمل قصيرة، رقم واحد كبير، ولا كلمة تقنية
+   IDEA: لوحة سيارة كهربا: هدف اليوم بطارية بتنشحن من المشاوير
+   PICTURE: بطاقة زرقا فيها رقم اليوم الكبير وبطارية ليموني بتمتلئ؛ الديون وحوش إلها شريط صحة
+   COLOUR and TYPE: أزرق كهربا #1537c9 مسيطر، ليموني #c8f03c للشحن، حبر أسود على أبيض؛ Cairo
+   LAYOUT: عمود تلفون واحد، 3 تبويبات تحت، نوافذ بتطلع من تحت، سؤال واحد بكل شاشة بالبداية */
+:root{color-scheme:light dark;--bg:light-dark(#f2f4f8,#0c0f16);--card:light-dark(#fff,#161a24);--ink:light-dark(#0f1219,#eef1f7);--mute:light-dark(#5b6272,#9aa3b5);--line:light-dark(#e2e6ee,#262c3a);--blue:light-dark(#1537c9,#4d6dff);--blue2:light-dark(#e7ecff,#1a2452);--lime:#c8f03c;--red:light-dark(#c62828,#ff6b6b);--redbg:light-dark(#fdecec,#3a1c1f);--ok:light-dark(#127a3e,#5fd68f);--okbg:light-dark(#e3f5ea,#15301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Cairo,Tahoma,sans-serif;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px 4px;max-width:600px;margin:auto}
+.top h1{font-size:22px;margin:0;line-height:1.25;flex:1}.top small{display:block;color:var(--mute);font-size:14px;font-weight:600}
+.ibtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
+main{max-width:600px;margin:auto;padding:4px 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin:12px 0}
+.card h2{font-size:18px;margin:0 0 8px}
+.mute{color:var(--mute)}.sm{font-size:14px}
+.btn{min-height:52px;border-radius:16px;border:1px solid var(--line);background:var(--card);padding:8px 16px;font-weight:800;font-size:17px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.lime{background:var(--lime);border-color:var(--lime);color:#0f1219}
+.btn.red{color:var(--red)}.btn.w{width:100%}.btn.small{min-height:44px;font-size:15px;padding:6px 14px}
+.link{background:none;border:0;color:var(--blue);font-weight:800;cursor:pointer;padding:10px 4px;min-height:44px;font-size:15px}
+:is(.btn,.ibtn,.link,.tab,.day,.pick,input):focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>.btn{flex:1 1 130px}
+.chip{display:inline-block;padding:1px 10px;border-radius:99px;font-size:13px;font-weight:800;background:var(--blue2);color:var(--blue)}
+.chip.red{background:var(--redbg);color:var(--red)}.chip.ok{background:var(--okbg);color:var(--ok)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.kv:last-child{border:0}
+</style>
+<header class="top">
+  <h1><span id="hello">مشوار</span><small id="today">&nbsp;</small></h1>
+  <button class="ibtn" data-a="settings" aria-label="الإعدادات"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+</header>
+
+<style>
+.alert{display:flex;gap:12px;align-items:center;border-radius:18px;padding:12px 14px;margin:12px 0;background:var(--card);border:2px solid var(--blue)}
+.alert.late{border-color:var(--red);background:var(--redbg)}
+.alert .t{flex:1;line-height:1.4}.alert b{font-size:17px}
+.hero{background:var(--blue);color:#fff;border-radius:26px;padding:20px 18px 18px;margin:12px 0;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:auto -60px -90px auto;width:220px;height:220px;border-radius:50%;background:#ffffff14;pointer-events:none}
+.hero .lab{font-size:17px;font-weight:700;opacity:.9}
+.hero .goal{font-size:clamp(56px,18vw,80px);font-weight:900;line-height:1;margin:6px 0 14px}.hero .goal small{font-size:22px;font-weight:800;margin-inline-start:6px}
+.bat{position:relative;height:46px;border:3px solid #fff;border-radius:14px;padding:4px;margin-inline-end:10px}
+.bat::after{content:"";position:absolute;inset-inline-end:-11px;top:12px;width:7px;height:16px;border-radius:0 4px 4px 0;background:#fff}
+:root[dir=rtl] .bat::after,[dir=rtl] .bat::after{border-radius:4px 0 0 4px}
+.bat i{display:block;height:100%;width:0;border-radius:9px;background:var(--lime);transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.hero .sub{display:flex;justify-content:space-between;gap:8px;margin:10px 0 16px;font-weight:700}
+.hero .btn.pri{background:var(--lime);border-color:var(--lime);color:#0f1219;font-size:20px;min-height:60px}
+.hero .ghost{background:transparent;border:2px solid #ffffff66;color:#fff}
+.hero .link{color:#fff;text-decoration:underline;padding:6px 0}
+.hero.done{background:linear-gradient(160deg,#0f7a3c,#15a050)}
+.hero.off{background:linear-gradient(160deg,#3b4256,#252a38)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{border:2px solid transparent;border-radius:14px;padding:8px 0;text-align:center;background:var(--bg);font-size:12px;line-height:1.35;cursor:pointer;font-weight:700}
+.day b{display:block;font-size:16px;font-weight:900}.day.now{border-color:var(--blue)}.day.off{opacity:.55;background:repeating-linear-gradient(135deg,var(--bg) 0 6px,var(--line) 6px 8px)}.day.hit{background:var(--okbg);color:var(--ok)}
+.money{display:flex;align-items:center;gap:14px}
+.money .v{font-size:34px;font-weight:900;line-height:1.1}
+.streak{display:flex;align-items:center;gap:12px}
+.bar{height:10px;border-radius:99px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
+</style>
+<main>
+<section id="v-home"></section>
+<section id="v-month" hidden></section>
+<section id="v-debts" hidden></section>
+<section id="v-prog" hidden></section>
+</main>
+
+<style>
+.boss{border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0;background:var(--card)}
+.boss .hd{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.boss .nm{font-weight:900;font-size:19px;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+.hp{height:16px;border-radius:99px;background:var(--bg);overflow:hidden;margin:10px 0 6px;border:1px solid var(--line)}
+.hp i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff8a65,#e5484d)}
+.hp.inf i{background:repeating-linear-gradient(135deg,var(--blue2) 0 8px,transparent 8px 16px)}
+.log{list-style:none;margin:0;padding:0}.log li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.log .t{flex:1;line-height:1.35}.plus{color:var(--ok);font-weight:900}.minus{color:var(--red);font-weight:900}
+.x{border:1px solid var(--line);border-radius:12px;background:none;color:var(--mute);min-width:64px;height:40px;cursor:pointer;font-size:13px;font-weight:700}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.bdg{border:1px solid var(--line);border-radius:18px;padding:14px 10px;text-align:center;font-size:13px;line-height:1.4}
+.bdg .ic{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;margin:0 auto 8px;background:var(--lime);color:#0f1219}
+.bdg b{display:block;font-size:15px}.bdg.lock .ic{background:var(--bg);color:var(--mute)}.bdg.lock{color:var(--mute)}
+.stat{font-size:44px;font-weight:900;line-height:1.1}
+.sec{font-size:19px;margin:22px 4px 0}.sec2{margin:2px 4px 0}
+.boss.wait{border-style:dashed}.boss.wait .hp i{background:linear-gradient(90deg,#b9bfcc,#8a92a3)}
+.side .srow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.side .nm{flex:1;text-align:start;background:none;border:0;padding:4px 0;cursor:pointer;font-size:16px;line-height:1.4}
+.slide{text-align:center}.slide svg{display:block;margin:4px auto 10px;max-width:100%}.slide h3{font-size:25px}.slide p{font-size:18px;margin:6px 0 0}
+</style>
+
+<style>
+nav.tabs{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.tab{border:0;background:none;min-height:60px;border-radius:16px;font-size:14px;font-weight:800;color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tab[aria-selected=true]{color:var(--blue);background:var(--blue2)}
+.sheet{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet[hidden]{display:none}
+.sheet .in{background:var(--card);width:100%;max-width:600px;max-height:94vh;overflow:auto;border-radius:26px 26px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h3{margin:0 0 6px;font-size:23px;line-height:1.3}.sheet .hint{color:var(--mute);margin:0 0 12px;font-size:15px}
+label.f{display:block;margin:14px 0}label.f>span{display:block;font-weight:800;font-size:15px;margin-bottom:5px}
+input{width:100%;min-height:54px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:8px 14px;font-size:18px}
+input.huge{font-size:40px;font-weight:900;text-align:center;min-height:80px}
+.picks{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pick{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:800;cursor:pointer;padding:4px 14px;font-size:15px}
+.pick[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.prev{background:var(--bg);border-radius:16px;padding:12px 14px;margin:12px 0;line-height:1.5}
+.warn{color:var(--red);font-weight:700}
+.choice{display:block;width:100%;text-align:start;border:2px solid var(--line);border-radius:18px;background:var(--bg);padding:14px 16px;margin:10px 0;cursor:pointer}
+.choice b{display:block;font-size:19px}.choice span{color:var(--mute);font-size:15px}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:14px}.dots i{width:8px;height:8px;border-radius:9px;background:var(--line)}.dots i.on{background:var(--blue);width:22px}
+.check{display:flex;gap:10px;align-items:center;font-weight:700;margin:12px 0;cursor:pointer}.check input{width:24px;height:24px;min-height:0}
+.toast{pointer-events:none;position:fixed;inset-inline:16px;top:calc(12px + env(safe-area-inset-top));margin:auto;max-width:520px;background:var(--ink);color:var(--bg);padding:14px 16px;border-radius:16px;font-weight:800;z-index:20;text-align:center;animation:pop .25s}
+@keyframes pop{from{transform:translateY(-12px);opacity:0}}
+.cf{position:fixed;top:-12px;width:10px;height:14px;z-index:21;pointer-events:none;animation:fall 1.7s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.dh{text-align:center;font-size:12px;font-weight:800;color:var(--mute);padding-bottom:2px}
+.cell{position:relative;border:2px solid transparent;border-radius:12px;background:var(--bg);min-height:58px;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;font-weight:700}
+.cell .dn{font-size:11px;color:var(--mute)}.cell b{font-size:15px;font-weight:900;line-height:1.2}
+.cell.now{border-color:var(--blue)}.cell.hit{background:var(--okbg);color:var(--ok)}.cell.miss{background:var(--redbg);color:var(--red)}
+.cell.off,.day.off{background:repeating-linear-gradient(135deg,var(--bg) 0 6px,var(--line) 6px 8px);color:var(--mute)}.cell.off b{font-size:12px}
+.cell.half,.day.half{background:linear-gradient(0deg,var(--blue2) 50%,var(--bg) 50%)}
+.cell.due::after{content:"";position:absolute;top:5px;inset-inline-end:5px;width:8px;height:8px;border-radius:50%;background:#ff7a1a}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}.legend span{display:flex;align-items:center;gap:5px}
+.lg{width:12px;height:12px;border-radius:4px;display:inline-block;background:var(--bg);border:1px solid var(--line)}.lg.due{background:#ff7a1a;border-radius:50%}.lg.hit{background:var(--okbg)}.lg.miss{background:var(--redbg)}.lg.off{background:repeating-linear-gradient(135deg,var(--bg) 0 3px,var(--line) 3px 5px)}
+.choice[aria-pressed=true]{border-color:var(--blue)}
+.tab{font-size:13px}
+</style>
+<nav class="tabs" role="tablist">
+  <button class="tab" role="tab" data-v="home" aria-selected="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/></svg>اليوم</button>
+  <button class="tab" role="tab" data-v="month" aria-selected="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M7 13h2M11 13h2M15 13h2M7 17h2M11 17h2"/></svg>الشهر</button>
+  <button class="tab" role="tab" data-v="debts" aria-selected="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2 3-2s3 .7 3 2-1.3 1.8-3 2.3-3 1-3 2.3 1.3 2 3 2 3-.6 3-2"/></svg>أقساطي</button>
+  <button class="tab" role="tab" data-v="prog" aria-selected="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>إنجازاتي</button>
+</nav>
+<div class="sheet" id="sheet" hidden><div class="in" id="sin" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const KEY='mishwar_v2';
+const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const DS=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+const MONTHS=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=x=>Math.round((+x||0)*100)/100;
+const nstr=x=>String(r2(x));
+const money=x=>'<span class="num"><b>'+nstr(x)+'</b> دينار</span>';
+const moneyT=x=>nstr(x)+' دينار';
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pdate=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const T0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const ym=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
+const ymAdd=(s,n)=>{const[y,m]=s.split('-').map(Number);return ym(new Date(y,m-1+n,1))};
+const dueOf=(s,day)=>{const[y,m]=s.split('-').map(Number);return new Date(y,m-1,Math.min(day,new Date(y,m,0).getDate()))};
+const diff=(a,b)=>Math.round((b-a)/864e5);
+const dName=d=>{const n=diff(T0(),d);return n===0?'اليوم':n===1?'بكرة':DAYS[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)};
+const monthName=d=>MONTHS[d.getMonth()]+' '+d.getFullYear();
+const uid=()=>Math.random().toString(36).slice(2,9);
+const num=id=>r2(parseFloat(String($(id)?.value||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(',','.'))||0);
+
+const fresh=()=>({v:2,setup:false,name:'',allowDay:0,offDays:[5],dayMode:{},box:0,items:[],log:[],badges:{},dayT:{},base:null,best:0,lastBackup:null,side:[],demo:false});
+let S=fresh();
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(fresh(),JSON.parse(raw))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+try{navigator.storage?.persist?.()}catch(e){}
+
+/* ===== الحساب ===== */
+const defMode=d=>S.offDays.includes(d.getDay())?'off':'on';
+const modeOf=(d,ov)=>{const k=dkey(d);return ov&&k in ov?ov[k]:S.dayMode[k]||defMode(d)};
+const wOf=(d,ov)=>({off:0,half:.5,on:1})[modeOf(d,ov)];
+const isOff=d=>wOf(d)===0;
+function events(it,end){const out=[],t=T0();let m=it.start,g=0;
+  if(it.type==='inst'){let c=0;while(g++<300){const due=dueOf(m,it.day);if(due>end)break;
+      if(!it.paid[m]){if(it.left!=null&&c>=it.left)break;c++;out.push({it,ym:m,due,date:due<t?t:due,amt:+it.amount,late:due<t})}m=ymAdd(m,1)}}
+  else{if(!it.amount)return out;let rem=r2(it.total-it.paidTotal);while(g++<300&&rem>0){const due=dueOf(m,it.day);if(due>end)break;
+      if(!it.paid[m]){const a=Math.min(+it.amount,rem);rem=r2(rem-a);out.push({it,ym:m,due,date:due<t?t:due,amt:a,late:due<t})}m=ymAdd(m,1)}}
+  return out}
+const allEv=days=>S.items.flatMap(it=>events(it,addD(T0(),days))).sort((a,b)=>a.date-b.date);
+/* من يوم معيّن: لكل موعد قسط (الأقساط لحده − الصندوق) ÷ أيام الشغل لحده (نص اليوم = ½). المعدل = أصعب واحد */
+function rateFrom(box,from,ev,ov){let cum=0,rate=0,short=0,W=0,d=new Date(from);
+  for(const e of ev){if(e.date<from)continue;while(d<=e.date){W+=wOf(d,ov);d=addD(d,1)}
+    cum+=e.amt;const need=cum-box;if(need<=0)continue;if(!W){short=Math.max(short,need);continue}rate=Math.max(rate,need/W)}
+  return{rate,short:r2(short)}}
+const allow=()=>+S.allowDay||0;
+const tgt=(rate,w)=>w?Math.ceil(rate*w-1e-9)+allow():0;
+const logsOn=(k,kind)=>S.log.filter(l=>l.date===k&&(!kind||l.kind===kind));
+const workOn=k=>logsOn(k,'work').reduce((s,l)=>s+l.amt,0);
+/* محاكاة الأيام الجاية: كل يوم بيجيب هدفه، والأقساط بتندفع بموعدها */
+function sim(n,ov,o={}){const k=dkey(T0()),wl=logsOn(k,'work'),gain=wl.reduce((s,l)=>s+l.toBox,0)+(o.gain||0);
+  let box=S.box-wl.reduce((s,l)=>s+l.toBox,0)+(o.start||0);const ev=allEv(n+62),out=[];let pend=ev.slice();
+  for(let i=0;i<n;i++){const d=addD(T0(),i);pend=pend.filter(e=>{if(e.date<d){box-=e.amt;return false}return true});
+    const r=rateFrom(box,d,pend,ov),w=wOf(d,ov),T=tgt(r.rate,w);
+    out.push({d,k:dkey(d),T,w,short:r.short,box,dues:ev.filter(e=>dkey(e.date)===dkey(d))});
+    box+=i===0?(o.stop?gain:Math.max(gain,w?T-allow():0)):(w?T-allow():0)}
+  return out}
+function today(o){const k=dkey(T0()),wl=logsOn(k,'work'),W=wl.reduce((s,l)=>s+l.amt,0),pk=wl.reduce((s,l)=>s+l.pocket,0);
+  const s=sim(2,null,o),w=s[0].w,T=s[0].T,startBox=r2(S.box-wl.reduce((a,l)=>a+l.toBox,0));
+  if(!o&&(!S.dayT[k]||!W))S.dayT[k]={t:T,off:!w};
+  return{k,W,T,w,off:!w,half:w===.5,startBox,pocketLeft:w?Math.max(0,allow()-pk):0,short:s[0].short,next:s[1].T}}
+/* أثر تغيير يوم على باقي الأيام: متوسط الزيادة باليوم */
+function effect(k,mode,n){const a=sim(n),b=sim(n,{[k]:mode});let s=0,c=0;
+  for(let i=1;i<n;i++){if(a[i].k===k||!b[i].w)continue;s+=b[i].T-a[i].T;c++}
+  const ti=Math.max(0,a.findIndex(x=>x.k===k));
+  return{per:c?s/c:0,total:s,T:b[ti].T}}
+function streak(){const keys=Object.keys(S.dayT).sort();if(!keys.length)return 0;let n=0;
+  for(let i=0;i<500;i++){const d=addD(T0(),-i),k=dkey(d);if(k<keys[0])break;const r=S.dayT[k],w=workOn(k);
+    if(i===0&&!(r&&r.t>0&&w>=r.t))continue;if(r?(r.off||r.t<=0):isOff(d,false))continue;if(!r||w<r.t)break;n++}
+  return n}
+function lastDue(it){const e=events(it,addD(T0(),3650));return e.length?e[e.length-1].due:null}
+function progress(){let orig=0,paid=0,end=null;
+  for(const it of S.items){if(!planned(it))continue;if(it.type==='debt'){orig+=+it.total;paid+=+it.paidTotal}else if(it.left!=null){orig+=it.amount*(it.left+it.paidCount);paid+=it.amount*it.paidCount}else continue;
+    const d=lastDue(it);if(d&&(!end||d>end))end=d}
+  return{orig,paid,pct:orig?paid/orig:0,end}}
+const planned=i=>i.type==='inst'||!!i.amount;
+const monthly=()=>S.items.filter(i=>i.type==='inst'?i.left==null||i.left>0:i.amount&&i.total>i.paidTotal).reduce((s,i)=>s+ +i.amount,0);
+
+/* ===== الشارات ===== */
+const IC={flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',fire:'<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-2 4-3 5-1-2-2-3-2-5-3 3-5 6-5 10 0 4 3 7 7 7z"/>',
+ cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 14l3 3 5-5"/>',shield:'<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>',star:'<path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/>',key:'<circle cx="8" cy="15" r="5"/><path d="M11.5 11.5L21 2M17 6l3 3"/>'};
+const icon=(n,s=26)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">'+IC[n]+'</svg>';
+const onTime=()=>S.log.filter(l=>l.kind==='pay'&&l.ontime).length;
+const BADGES=[
+ {id:'first',t:'أول مشوار',d:'سجّل أول شغل',ic:'flag',p:()=>S.log.some(l=>l.kind==='work')?1:0},
+ {id:'hit',t:'بطارية فل',d:'خلّص هدف يوم',ic:'bolt',p:()=>Object.entries(S.dayT).some(([k,r])=>r.t>0&&workOn(k)>=r.t)?1:0},
+ {id:'s3',t:'3 أيام ورا بعض',d:'خلّص الهدف 3 أيام',ic:'fire',p:()=>S.best/3},
+ {id:'s7',t:'أسبوع نار',d:'خلّص الهدف 7 أيام ورا بعض',ic:'fire',p:()=>S.best/7},
+ {id:'on3',t:'كلمته وحدة',d:'3 أقساط بموعدها',ic:'cal',p:()=>onTime()/3},
+ {id:'shield',t:'الدرع',d:'معك مصاري أقساط الشهر الجاي كاملة',ic:'shield',p:()=>{const s=allEv(30).reduce((a,e)=>a+e.amt,0);return s?S.box/s:0}},
+ {id:'boss',t:'أول وحش وقع',d:'خلّص دين كامل',ic:'star',p:()=>S.items.some(i=>i.type==='debt'?i.paidTotal>=i.total:i.left===0)?1:0},
+ {id:'free',t:'حر',d:'خلّص كل الديون',ic:'key',p:()=>{const p=progress();return p.orig?p.pct:0}}];
+const bp=b=>{try{return Math.max(0,Math.min(1,b.p()))}catch(e){return 0}};
+function checkBadges(){for(const b of BADGES)if(!S.badges[b.id]&&bp(b)>=1){S.badges[b.id]=dkey(T0());toast('شارة جديدة: '+b.t)}}
+
+/* ===== الشاشات ===== */
+let view='home';
+function render(){const st=streak();if(st>S.best)S.best=st;
+  $('hello').textContent=S.name?'هلا '+S.name:'مشوار';
+  $('today').textContent=DAYS[T0().getDay()]+' '+T0().getDate()+' '+MONTHS[T0().getMonth()];
+  for(const v of['home','month','debts','prog'])$('v-'+v).hidden=v!==view;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
+  ({home:rHome,month:rMonth,debts:rDebts,prog:rProg})[view](st);checkBadges();save()}
+
+function rHome(st){const t=today();let h=S.demo?'<div class="alert"><div class="t"><b>هاي أرقام مثال</b><div class="sm">جرّب براحتك، ولما تخلص ابدأ بأرقامك.</div></div><button class="btn small" data-a="demoEnd">ابدأ بأرقامي</button></div>':'';
+  /* تنبيهات الأقساط القريبة */
+  const seen=new Set();for(const e of allEv(5)){if(seen.has(e.it.id))continue;seen.add(e.it.id);const n=diff(T0(),e.due);
+    h+='<div class="alert'+(e.late?' late':'')+'"><div class="t"><b>'+esc(e.it.name)+'</b> · '+money(e.amt)+'<div class="sm">'+(e.late?'<span class="warn">صار متأخر '+(-n)+' يوم</span>':'موعده '+dName(e.due))+(S.box<e.amt?' · معك للأقساط '+money(S.box)+' بس':'')+'</div></div><button class="btn lime small" data-a="pay" data-id="'+e.it.id+'">دفعته</button></div>'}
+  if(t.short>0)h+='<div class="alert late"><div class="t warn">في قسط لازم ينْدفع اليوم وناقصه '+money(t.short)+'. حاول تجيبها اليوم.</div></div>';
+  /* البطاقة الكبيرة */
+  if(!S.items.length&&!S.allowDay)h+='<div class="hero"><div class="lab">لسا ما في أقساط</div><div class="goal" style="font-size:34px">ضيف أقساطك وأنا بحسبلك كل يوم قديش لازم تجيب</div><button class="btn pri w" data-a="add">+ ضيف قسط</button></div>';
+  else if(t.off)h+='<div class="hero off"><div class="lab">اليوم عطلتك</div><div class="goal" style="font-size:40px">ارتاح</div><div class="sub"><span>بكرة الهدف '+moneyT(t.next)+'</span></div><div class="row"><button class="btn pri" data-a="work">+ اشتغلت شوي</button><button class="btn ghost" data-a="day" data-k="'+t.k+'">غيّر اليوم</button></div></div>';
+  else{const done=t.W>=t.T,pct=t.T?Math.min(1,t.W/t.T):1,last=logsOn(t.k,'work').slice(-1)[0];
+    h+='<div class="hero'+(done?' done':'')+'"><div class="lab">'+(done?'خلصت هدف اليوم':t.half?'اليوم نص يوم، بدك تجيب':'اليوم بدك تجيب')+'</div><div class="goal num">'+(done?nstr(t.W):nstr(t.T))+'<small>دينار</small></div>'+
+    '<div class="bat"><i id="fill" data-w="'+pct*100+'"></i></div>'+
+    '<div class="sub"><span>جبت '+moneyT(t.W)+'</span><span>'+(done?(t.W>t.T?'زيادة '+moneyT(t.W-t.T)+' بتخفف بكرة':'بكرة '+moneyT(t.next)):'ضايل '+moneyT(t.T-t.W))+'</span></div>'+
+    '<button class="btn pri w" data-a="work">+ جبت مصاري</button>'+
+    '<div class="row" style="margin-top:6px;justify-content:space-between;align-items:center"><button class="link" data-a="day" data-k="'+t.k+'">'+(t.half?'غيّر اليوم':'تعبان؟ استراحة أو عطلة')+'</button>'+(last?'<button class="link" data-a="undo" data-id="'+last.id+'">آخر تسجيل '+nstr(last.amt)+' · تراجع</button>':'')+'</div></div>';
+    if(done&&!S.dayT[t.k].cel){S.dayT[t.k].cel=1;setTimeout(confetti,400)}}
+  /* الأسبوع */
+  if(S.items.length||S.allowDay){let w='';const s7=sim(7);for(const x of s7){const i=s7.indexOf(x),hit=i===0&&x.w&&t.T>0&&t.W>=t.T;
+      w+='<button class="day'+(i?'':' now')+(x.w?'':' off')+(x.w===.5?' half':'')+(hit?' hit':'')+'" data-a="day" data-k="'+x.k+'">'+(i?DS[x.d.getDay()]:'اليوم')+'<b class="num">'+(x.w?(x.w===.5?'½ ':'')+x.T:'عطلة')+'</b></button>'}
+    h+='<div class="card"><h2>هالأسبوع</h2><div class="week">'+w+'</div><p class="sm mute" style="margin:10px 0 0">اكبس على أي يوم لتخليه عطلة أو نص يوم. إذا جبت أقل من الهدف، الناقص بيتوزّع على الأيام الجاية.</p><button class="link" data-a="gomonth">شوف الشهر كامل</button></div>'}
+  /* مصاري الأقساط */
+  h+='<div class="card"><div class="money"><div style="flex:1"><div class="sm mute" style="font-weight:700">مصاري الأقساط اللي معك</div><div class="v num"'+(S.box<0?' style="color:var(--red)"':'')+'>'+nstr(S.box)+' <small style="font-size:18px">دينار</small></div></div></div>'+
+   (S.box<0?'<p class="sm warn" style="margin:4px 0 0">بالسالب يعني دفعت أكثر من اللي جمعته. الهدف بيرتفع شوي ليعوّضها.</p>':'')+
+   '<div class="row" style="margin-top:12px"><button class="btn small" data-a="spend">صرفت منها</button><button class="btn small" data-a="extra">إجتني مصاري</button></div><button class="link" data-a="history">شوف كل الحركات</button></div>';
+  /* السلسلة والشارة الجاية */
+  const nb=BADGES.find(b=>!S.badges[b.id]);
+  h+='<div class="card streak"><div style="color:#ff7a1a">'+icon('fire',40)+'</div><div style="flex:1"><b style="font-size:20px">'+st+' يوم ورا بعض</b><div class="sm mute">'+(nb?'الشارة الجاية: '+nb.t+' ('+nb.d+')':'خلصت كل الشارات')+'</div>'+(nb?'<div class="bar" style="margin-top:6px"><i style="width:'+bp(nb)*100+'%"></i></div>':'')+'</div></div>';
+  const un=S.items.filter(i=>!planned(i));if(un.length)h+='<div class="alert"><div class="t">عندك '+(un.length===1?'دين':un.length+' ديون')+' بدون خطة ('+money(un.reduce((a,i)=>a+i.total-i.paidTotal,0))+'). حطله خطة لما تجهز.</div><button class="btn small" data-a="godebts">شوف</button></div>';
+  if(S.log.length>=3&&(!S.lastBackup||diff(pdate(S.lastBackup),T0())>=7))h+='<div class="alert"><div class="t">خبّي نسخة من معلوماتك على واتساب، عشان ما تضيع إذا صار إشي للتلفون.</div><button class="btn small" data-a="backup">يلا</button></div>';
+  $('v-home').innerHTML=h;requestAnimationFrame(()=>{const f=$('fill');if(f)f.style.width=f.dataset.w+'%'})}
+
+function rDebts(){const p=progress(),un=S.items.filter(i=>!planned(i)),pl=S.items.filter(planned);
+  const owe=p.orig-p.paid+un.reduce((a,i)=>a+i.total-i.paidTotal,0),sideT=S.side.reduce((a,x)=>a+(+x.amt||0),0);
+  let h='<div class="card"><div class="kv"><span>عليك كل شهر</span>'+money(monthly())+'</div><div class="kv"><span>مجموع ديونك وأقساطك</span>'+money(owe)+'</div>'+(p.end?'<div class="kv"><span>بتخلص من اللي إلها خطة</span><b>'+monthName(p.end)+'</b></div>':'')+'<button class="btn pri w" style="margin-top:10px" data-a="add">+ ضيف قسط أو دين</button></div>';
+  if(!S.items.length&&!S.side.length)h+='<p class="mute" style="text-align:center;padding:14px">ضيف كل إشي عليك: قسط السيارة، الكهربا، الديون... حتى لو ما إلها خطة لسا.</p>';
+  for(const it of pl){const e=events(it,addD(T0(),400))[0];let hp,inf=false,sub;
+    if(it.type==='debt'){const rem=r2(it.total-it.paidTotal);hp=it.total?rem/it.total:0;sub='ضايل '+money(rem)+' · بتدفع '+money(it.amount)+' بالشهر'}
+    else if(it.left!=null){hp=it.left/((it.left+it.paidCount)||1);sub='ضايل '+it.left+' قسط · '+money(it.amount)+' بالشهر'}
+    else{inf=true;hp=1;sub=money(it.amount)+' كل شهر'}
+    const ld=!inf&&lastDue(it);
+    h+='<div class="boss"><div class="hd"><button class="nm" data-a="edit" data-id="'+it.id+'">'+esc(it.name)+' <span class="sm mute" style="font-weight:600">تعديل</span></button>'+(e?(e.late?'<span class="chip red">متأخر</span>':'<span class="chip">'+dName(e.due)+'</span>'):'<span class="chip ok">خلص</span>')+'</div>'+
+    '<div class="sm mute">'+sub+'</div><div class="hp'+(inf?' inf':'')+'"><i style="width:'+hp*100+'%"></i></div>'+
+    (e?'<div class="hd"><span class="sm">'+(ld?'بيخلص '+monthName(ld):'مستمر')+'</span><button class="btn lime small" data-a="pay" data-id="'+it.id+'">دفعت '+nstr(e.amt)+'</button></div>':'')+'</div>'}
+  if(un.length){h+='<h2 class="sec">لسا بدون خطة</h2><p class="sm mute sec2">مسجّلين عشان ما تنساهم، بس ما بيدخلوا بهدف اليوم لحد ما تحطلهم خطة.</p>';
+    for(const it of un){const rem=r2(it.total-it.paidTotal);h+='<div class="boss wait"><div class="hd"><button class="nm" data-a="edit" data-id="'+it.id+'">'+esc(it.name)+' <span class="sm mute" style="font-weight:600">تعديل</span></button><span class="chip">بانتظار خطة</span></div><div class="sm mute">ضايل '+money(rem)+'</div><div class="hp"><i style="width:'+(it.total?rem/it.total*100:0)+'%"></i></div><div class="row"><button class="btn pri small" data-a="planit" data-id="'+it.id+'">حطله خطة</button><button class="btn small" data-a="pay" data-id="'+it.id+'">دفعت منه</button></div></div>'}}
+  h+='<h2 class="sec">على الهامش</h2><p class="sm mute sec2">شغلات صغيرة بدك تتذكرها. ما بتأثر على أي حساب.'+(sideT?' المجموع '+money(sideT)+'.':'')+'</p>';
+  h+='<div class="card side">'+(S.side.length?S.side.map(x=>'<div class="srow"><button class="nm" data-a="sideEdit" data-id="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.amt?' · '+money(x.amt):'')+(x.note?'<div class="sm mute">'+esc(x.note)+'</div>':'')+'</button><button class="btn small" data-a="sideDone" data-id="'+x.id+'">خلصت</button></div>').join(''):'<p class="mute sm" style="margin:0">فاضي.</p>')+'<button class="link" data-a="side">+ ضيف على الهامش</button></div>';
+  $('v-debts').innerHTML=h}
+
+function sSide(id){const x=id?S.side.find(y=>y.id===id):null;
+  open('<h3>'+(x?'تعديل':'على الهامش')+'</h3><p class="hint">شغلة بدك تتذكرها: حق كتب، دين صغير لصاحبك، إشي بدك تشتريه. ما بتدخل بالحساب.</p><label class="f"><span>شو هي؟</span><input id="xn" value="'+esc(x?.name||'')+'"></label>'+(x?'':picks('xn',['حق كتب','دين لصاحبي','تصليح']))+'<label class="f"><span>قديش؟ (مش ضروري)</span><input id="xa" class="num" inputmode="decimal" value="'+(x?.amt||'')+'"></label><label class="f"><span>ملاحظة (مش ضروري)</span><input id="xo" value="'+esc(x?.note||'')+'"></label>'+foot('sideSave','احفظ')+
+  (x?'<button class="btn w" style="margin-top:10px" data-a="sideToPlan" data-id="'+x.id+'">حوّلها لدين بالخطة</button><button class="btn red w" style="margin-top:10px" data-a="sideDel" data-id="'+x.id+'">احذفها</button>':''),()=>{$('sin').dataset.id=id||''})}
+function sideSave(){const id=$('sin').dataset.id,n=$('xn').value.trim();if(!n)return toast('اكتب شو هي');
+  const x=id?S.side.find(y=>y.id===id):{id:uid()};x.name=n;x.amt=num('xa');x.note=$('xo').value.trim();if(!id)S.side.push(x);close();toast('انحفظت على الهامش')}
+function sSideDone(id){const x=S.side.find(y=>y.id===id);
+  open('<h3>خلصت '+esc(x.name)+'؟</h3>'+(x.amt?'<p class="hint">من وين دفعتها؟</p><button class="choice" data-a="sideFin" data-id="'+id+'" data-box="1"><b>من مصاري الأقساط</b><span>بتنخصم '+moneyT(x.amt)+' وهدفك بيتعدّل</span></button><button class="choice" data-a="sideFin" data-id="'+id+'"><b>من جيبي</b><span>ما بتأثر على الحساب</span></button>':'<button class="btn pri w" data-a="sideFin" data-id="'+id+'">آه، خلصت</button>')+'<button class="btn w" style="margin-top:6px" data-a="close">رجوع</button>')}
+function sideFin(id,box){const x=S.side.find(y=>y.id===id);if(box&&x.amt){S.log.push({id:uid(),date:dkey(T0()),kind:'spend',amt:x.amt,note:x.name});S.box=r2(S.box-x.amt)}
+  S.side=S.side.filter(y=>y!==x);close();toast('برافو، شطبناها')}
+
+function rProg(st){const p=progress();let closer='';
+  if(p.end){if(!S.base)S.base=dkey(p.end);const d=diff(p.end,pdate(S.base));if(d>0)closer='<p class="chip ok">صرت أقرب بـ '+d+' يوم من أول خطة</p>'}
+  const m=ym(T0()),mon=S.log.filter(l=>l.kind==='work'&&l.date.startsWith(m));
+  $('v-prog').innerHTML='<div class="card"><h2>الطريق للخلاص</h2><div class="stat num">'+Math.round(p.pct*100)+'%</div><div class="hp"><i style="width:'+p.pct*100+'%;background:linear-gradient(90deg,var(--blue),var(--lime))"></i></div>'+
+   '<div class="kv"><span>سددت</span><span>'+money(p.paid)+' من '+money(p.orig)+'</span></div>'+(p.end?'<div class="kv"><span>آخر قسط</span><b>'+monthName(p.end)+'</b></div>':'')+closer+'</div>'+
+   '<div class="card"><h2>هالشهر</h2><div class="kv"><span>اشتغلت</span><b>'+new Set(mon.map(l=>l.date)).size+' يوم</b></div><div class="kv"><span>جبت</span>'+money(mon.reduce((s,l)=>s+l.amt,0))+'</div><div class="kv"><span>أيام ورا بعض</span><b>'+st+' (أحسن إشي '+S.best+')</b></div><div class="kv"><span>أقساط دفعتها بوقتها</span><b>'+onTime()+'</b></div></div>'+
+   '<div class="card"><h2>الشارات</h2><div class="badges">'+BADGES.map(b=>{const on=!!S.badges[b.id];return '<div class="bdg'+(on?'':' lock')+'"><div class="ic">'+icon(b.ic)+'</div><b>'+b.t+'</b>'+b.d+(on?'':'<div class="bar" style="margin-top:6px"><i style="width:'+bp(b)*100+'%"></i></div>')+'</div>'}).join('')+'</div></div>'}
+
+/* ===== النوافذ ===== */
+let lock=false;
+function open(html,bind,locked){lock=!!locked;$('sin').dataset.view='';$('sin').innerHTML=html;$('sheet').hidden=false;$('sin').scrollTop=0;bind&&bind();const f=$('sin').querySelector('input:not([type=checkbox])');f&&setTimeout(()=>f.focus(),80)}
+function close(){$('sheet').hidden=true;render()}
+const foot=(a,txt,cls='pri')=>'<div class="row" style="margin-top:14px"><button class="btn '+cls+'" data-a="'+a+'">'+txt+'</button><button class="btn" data-a="close">رجوع</button></div>';
+const picks=(id,arr)=>'<div class="picks">'+arr.map(v=>{const[x,l]=Array.isArray(v)?v:[v,v];return '<button type="button" class="pick" data-fill="'+id+'" data-v="'+esc(x)+'">'+esc(l)+'</button>'}).join('')+'</div>';
+
+function sWork(){const t=today();
+  open('<h3>قديش جبت؟</h3><p class="hint">الصافي اللي إجاك. بتقدر تسجّل أكثر من مرة باليوم.</p><input class="huge num" id="w" inputmode="decimal" placeholder="0">'+picks('w',[...(t.T>t.W?[[t.T-t.W,'كل الباقي '+(t.T-t.W)]]:[]),5,10,20,30])+'<div class="prev" id="wp">اكتب المبلغ.</div>'+foot('saveWork','سجّل'),()=>{
+    const upd=()=>{const W=num('w');if(!W){$('wp').textContent='اكتب المبلغ.';return}
+      const pk=Math.min(W,t.pocketLeft),tb=W-pk,tot=t.W+W,nx=sim(2,null,{gain:tb,stop:1})[1].T;
+      $('wp').innerHTML=(pk>0?'مصروفك: '+money(pk)+' · للأقساط: '+money(tb):'كلها للأقساط: '+money(tb))+'<br>'+(t.T>0?(tot>=t.T?'<b style="color:var(--ok)">بتخلص هدف اليوم</b>':'بيضل عليك اليوم '+money(t.T-tot))+'<br>':'')+'إذا وقفت هون، هدف بكرة '+money(nx)};
+    $('w').oninput=upd;$('sin').dataset.upd='w';sWork.upd=upd})}
+function saveWork(){const W=num('w');if(W<=0)return toast('اكتب المبلغ');const t=today(),pk=r2(Math.min(W,t.pocketLeft));
+  S.log.push({id:uid(),date:t.k,kind:'work',amt:W,pocket:pk,toBox:r2(W-pk)});S.box=r2(S.box+W-pk);close();toast('انسجّل '+moneyT(W))}
+
+const endNext=()=>new Date(T0().getFullYear(),T0().getMonth()+2,0);
+const simN=()=>Math.max(14,diff(T0(),endNext())+1);
+function sDay(k){const d=pdate(k),N=simN(),past=d<T0();
+  if(past){const r=S.dayT[k],w=workOn(k);open('<h3>'+DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]+'</h3><div class="prev"><div class="kv"><span>كان الهدف</span>'+(r?(r.off?'<b>عطلة</b>':money(r.t)):'<b>—</b>')+'</div><div class="kv"><span>جبت</span>'+money(w)+'</div></div>'+(r&&r.t>0?(w>=r.t?'<p class="chip ok">خلّصت الهدف</p>':'<p class="chip red">ناقص '+nstr(r.t-w)+'</p>'):'')+'<button class="btn w" style="margin-top:12px" data-a="close">رجوع</button>');return}
+  const a=sim(N),x=a.find(y=>y.k===k);if(!x)return;const cur=modeOf(d);
+  const NAMES={on:['يوم شغل كامل','عادي'],half:['نص يوم','تعبان أو عندك مشوار'],off:['عطلة','ما رح تشتغل']};
+  const opts=['on','half','off'].map(m=>{const e=m===cur?{per:0,total:0,T:x.T}:effect(k,m,N),sh=m!==cur&&sim(N,{[k]:m}).some(y=>y.short>0);
+    const X=(x.T-(x.w?allow():0))-(e.T-(m==='off'?0:allow())),fw=a.filter(y=>y.k!==k&&y.d>T0()).reduce((q,y)=>q+y.w,0)||1,Y=Math.round(Math.abs(X)/fw*10)/10;
+    const ef=m===cur?'هيك هو هلأ':Math.abs(X)<1?'ما بتغيّر إشي':(X>0?nstr(X)+' دينار بتنزاد على باقي الأيام':'بتجيب '+nstr(-X)+' زيادة، وبتخفف عن باقي الأيام')+' ('+(Y<.5?'أقل من نص دينار':'تقريباً '+nstr(Y)+' دينار')+' باليوم)';e.per=X>0?1:0;
+    return '<button class="choice" data-a="setday" data-k="'+k+'" data-m="'+m+'" aria-pressed="'+(m===cur)+'"><b>'+NAMES[m][0]+(m===cur?' <span class="chip">هلأ</span>':'')+'</b><span>'+NAMES[m][1]+' · '+(m==='off'?'بدون هدف':'الهدف '+moneyT(e.T))+'</span><div class="sm" style="margin-top:4px;font-weight:700;color:'+(e.per>=.5?'var(--red)':'var(--ok)')+'">'+ef+'</div>'+(sh?'<div class="sm warn">في قسط موعده قريب وما رح يتغطى</div>':'')+'</button>'}).join('');
+  open('<h3>'+(k===dkey(T0())?'اليوم':DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()])+'</h3>'+(x.dues.length?'<p class="hint">بهاليوم موعد: '+x.dues.map(e=>esc(e.it.name)+' ('+nstr(e.amt)+')').join('، ')+'</p>':'<p class="hint">اختار كيف بدك يكون هاليوم، وشوف أثره قبل ما تقرر.</p>')+opts+'<button class="btn w" style="margin-top:6px" data-a="close">رجوع</button>')}
+function setDay(k,m){const d=pdate(k);if(m===defMode(d))delete S.dayMode[k];else S.dayMode[k]=m;if(k===dkey(T0()))delete S.dayT[k];
+  close();toast(m==='off'?'صار عطلة، والهدف اتوزّع':m==='half'?'صار نص يوم. خفّف على حالك':'صار يوم شغل')}
+
+/* ===== الشهر ===== */
+let mo=0;
+function rMonth(){const t=today(),N=simN(),s=sim(N),by={};for(const x of s)by[x.k]=x;
+  const base=new Date(T0().getFullYear(),T0().getMonth()+mo,1),y=base.getFullYear(),m=base.getMonth(),dim=new Date(y,m+1,0).getDate(),mk=ym(base);
+  const dues=allEv(N+40).filter(e=>ym(e.due)===mk||!mo&&e.late),paid=S.log.filter(l=>l.kind==='pay'&&l.date.startsWith(mk));
+  let need=0,wd=0,offc=0;for(const x of s){if(ym(x.d)!==mk)continue;if(x.k===t.k)need+=Math.max(0,x.T-t.W);else need+=x.T;wd+=x.w;if(!x.w)offc++}
+  const got=S.log.filter(l=>l.kind==='work'&&l.date.startsWith(mk)).reduce((a,l)=>a+l.amt,0),dueSum=dues.reduce((a,e)=>a+e.amt,0)+paid.reduce((a,l)=>a+l.amt,0);
+  let h='<div class="card"><div class="hd" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">'+MONTHS[m]+' '+y+'</h2><button class="btn small" data-a="mon">'+(mo?'→ هالشهر':'الشهر الجاي ←')+'</button></div>'+
+   '<div class="kv"><span>أقساط هالشهر</span>'+money(dueSum)+'</div>'+(mo?'':'<div class="kv"><span>جبت لحد اليوم</span>'+money(got)+'</div>')+
+   '<div class="kv"><span>'+(mo?'لازم تجيب تقريباً':'ضايل تجيب تقريباً')+(allow()?'<div class="sm mute">منها مصروفك '+nstr(allow()*wd)+'</div>':'')+'</span><b>'+money(need)+'</b></div><div class="kv"><span>أيام شغل '+(mo?'':'باقية')+'</span><b>'+nstr(wd)+' يوم'+(offc?' · '+offc+' عطلة':'')+'</b></div>'+
+   (s[1]&&s[1].w?'<p class="sm" style="margin:8px 0 0">كل يوم عطلة بيعني تقريباً <b>'+nstr(Math.max(0,s[1].T-allow()))+' دينار</b> بتتوزّع على باقي الأيام.</p>':'')+'</div>';
+  let g='';for(const n of DS.slice(6).concat(DS.slice(0,6)))g+='<div class="dh">'+n.slice(0,3)+'</div>';
+  const lead=(base.getDay()+1)%7;for(let i=0;i<lead;i++)g+='<div></div>';
+  for(let i=1;i<=dim;i++){const d=new Date(y,m,i),k=dkey(d),x=by[k],past=d<T0(),hasDue=dues.some(e=>dkey(e.due)===k);let cls='cell',v='';
+    if(past){const r=S.dayT[k],w=workOn(k);if(r&&r.off||!r&&isOff(d)){cls+=' off';v=w?nstr(w):'–'}else if(r){cls+=w>=r.t?' hit':' miss';v=nstr(w)}else v=w?nstr(w):''}
+    else if(x){if(!x.w){cls+=' off';v='عطلة'}else{if(x.w===.5)cls+=' half';v=(x.w===.5?'½':'')+x.T}if(k===t.k)cls+=' now'}
+    g+='<button class="'+cls+(hasDue?' due':'')+'" data-a="day" data-k="'+k+'"><span class="dn">'+i+'</span><b class="num">'+v+'</b></button>'}
+  h+='<div class="card"><div class="cal">'+g+'</div><div class="legend sm mute"><span><i class="lg due"></i>موعد قسط</span><span><i class="lg hit"></i>خلّصت الهدف</span><span><i class="lg miss"></i>ناقص</span><span><i class="lg off"></i>عطلة</span></div><p class="sm mute" style="margin:6px 0 0">الأرقام الجاية هي هدف كل يوم. اكبس على أي يوم لتخليه عطلة أو نص يوم.</p></div>';
+  if(dues.length||paid.length)h+='<div class="card"><h2>مواعيد هالشهر</h2>'+paid.map(l=>'<div class="kv"><span>'+esc(l.note)+'</span><span>'+money(l.amt)+' <span class="chip ok">مدفوع</span></span></div>').join('')+dues.map(e=>'<div class="kv"><span>'+esc(e.it.name)+'</span><span>'+money(e.amt)+' '+(e.late?'<span class="chip red">متأخر</span>':'<span class="chip">'+e.due.getDate()+'/'+(e.due.getMonth()+1)+'</span>')+'</span></div>').join('')+'</div>';
+  $('v-month').innerHTML=h}
+
+function sMoney(kind){const t=today(),sp=kind==='spend';
+  open('<h3>'+(sp?'صرفت من مصاري الأقساط':'إجتني مصاري')+'</h3><p class="hint">'+(sp?'اكتب المبلغ وشوف شو رح يصير قبل ما تأكّد.':'هدية، دين رجعلك، أي مصاري من غير الشغل. بتروح للأقساط.')+'</p><input class="huge num" id="s" inputmode="decimal" placeholder="0"><label class="f"><span>على شو؟ (مش ضروري)</span><input id="sn"></label><div class="prev" id="sp">اكتب المبلغ.</div>'+foot('doMoney',sp?'صرفتها فعلاً':'ضيفها',sp?'red':'pri'),()=>{
+    $('sin').dataset.kind=kind;$('s').oninput=()=>{const v=num('s');if(!v){$('sp').textContent='اكتب المبلغ.';return}const sg=sp?-v:v,nb=S.box+sg,
+      ss=sim(2,null,{start:sg}),t1=ss[0].T,n1=ss[1].T;
+      $('sp').innerHTML='<div class="kv"><span>مصاري الأقساط</span><span>'+money(S.box)+' ← '+money(nb)+'</span></div>'+(t.off?'':'<div class="kv"><span>هدف اليوم</span><span>'+money(t.T)+' ← <b>'+money(t1)+'</b></span></div>')+'<div class="kv"><span>باقي الأيام</span><span>'+money(t.next)+' ← <b>'+money(n1)+'</b></span></div>'}})}
+function doMoney(){const kind=$('sin').dataset.kind,v=num('s');if(v<=0)return toast('اكتب المبلغ');
+  S.log.push({id:uid(),date:dkey(T0()),kind,amt:v,note:$('sn').value.trim()});S.box=r2(S.box+(kind==='spend'?-v:v));close();toast(kind==='spend'?'انسجّل الصرف':'انضافت '+moneyT(v))}
+
+function sItem(id){const it=id?S.items.find(i=>i.id===id):null;if(!it){open('<h3>شو بدك تضيف؟</h3><button class="choice" data-a="form" data-t="inst"><b>قسط شهري</b><span>نفس المبلغ كل شهر: السيارة، الكهربا، الإيجار...</span></button><button class="choice" data-a="form" data-t="debt"><b>دين</b><span>مبلغ عليك لشخص. بتحط خطة تسدّه شوي شوي، أو بتسجّله وبتخطط بعدين</span></button><button class="choice" data-a="side"><b>على الهامش</b><span>شغلة صغيرة بدك تتذكرها، زي حق كتب. ما بتدخل بالحساب</span></button>'+'<button class="btn w" data-a="close">رجوع</button>');return}sForm(it.type,it)}
+function sForm(type,it,o={}){const inst=type==='inst',td=T0().getDate(),nop=!inst&&(o.nop??(it?!it.amount:false));
+  open('<h3>'+(it?'تعديل':inst?'قسط شهري':'دين بدي أسدّه')+'</h3>'+
+  '<label class="f"><span>اسمه</span><input id="fn" value="'+esc(it?.name||o.name||'')+'"></label>'+(it?'':picks('fn',inst?['قسط السيارة','الكهربا','الإيجار','التلفون']:['دين','قرض']))+
+  (inst?'<label class="f"><span>قديش القسط كل شهر؟</span><input id="fa" class="num" inputmode="decimal" value="'+(it?.amount??'')+'"></label><label class="f"><span>كم قسط ضايل؟</span><input id="fl" inputmode="numeric" value="'+(it?.left??'')+'" placeholder="فاضي = ما بيخلص (زي الكهربا)"></label>'
+   :'<label class="f"><span>قديش ضايل عليك؟</span><input id="ft" class="num" inputmode="decimal" value="'+(it?r2(it.total-it.paidTotal):o.amt||'')+'"></label><label class="check"><input type="checkbox" id="fnp"'+(nop?' checked':'')+'> لسا ما بدي أحط خطة، بس سجّله</label><div id="plan"><label class="f"><span>قديش بتقدر تدفع كل شهر؟</span><input id="fa" class="num" inputmode="decimal" value="'+(it?.amount??'')+'"></label><div class="picks" id="fq"><span class="sm mute" style="align-self:center">أو خلّصه خلال:</span><button type="button" class="pick" data-m="3">3 شهور</button><button type="button" class="pick" data-m="6">6 شهور</button><button type="button" class="pick" data-m="12">سنة</button><button type="button" class="pick" data-m="24">سنتين</button></div><div class="prev" id="fp">&nbsp;</div>')+
+  '<label class="f"><span>بأي يوم بالشهر بتدفعه؟</span><input id="fd" inputmode="numeric" value="'+(it?.day??'')+'" placeholder="مثلاً 25"></label>'+
+  (it&&it.day?'':'<label class="check" id="fcw" hidden><input type="checkbox" id="fc"> قسط هالشهر لسا ما دفعته</label>')+(inst?'':'</div>')+
+  foot('saveItem','احفظ')+(it?'<button class="btn red w" style="margin-top:10px" data-a="delItem">احذفه</button>':''),()=>{
+    const In=$('sin');In.dataset.type=type;In.dataset.id=it?.id||'';In.dataset.side=o.side||'';
+    if(!inst){const pl=()=>{$('plan').hidden=$('fnp').checked};$('fnp').onchange=pl;pl()}
+    const dayChk=()=>{const w=$('fcw');if(w)w.hidden=!(parseInt($('fd').value)<td)};$('fd').oninput=dayChk;
+    if(!inst){const upd=()=>{const rem=num('ft'),a=num('fa');if(rem>0&&a>0){const n=Math.ceil(rem/a-1e-9);const e=new Date(T0().getFullYear(),T0().getMonth()+n,1);$('fp').innerHTML='بتخلّصه خلال '+n+' شهر، تقريباً '+monthName(e)}else $('fp').innerHTML='&nbsp;'};
+      $('ft').oninput=upd;$('fa').oninput=upd;$('fq').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const rem=num('ft');if(!rem)return toast('اكتب قديش ضايل عليك أول');$('fa').value=Math.ceil(rem/+b.dataset.m);upd()};upd()}})}
+function saveItem(){const In=$('sin'),type=In.dataset.type,id=In.dataset.id,name=$('fn').value.trim(),day=parseInt($('fd').value);
+  if(!name)return toast('اكتب الاسم');
+  if(type==='debt'&&$('fnp').checked){const rem=num('ft');if(rem<=0)return toast('اكتب قديش ضايل عليك');
+    const o=id?S.items.find(i=>i.id===id):{id:uid(),type,paid:{},paidCount:0,paidTotal:0};o.name=name;o.total=r2((o.paidTotal||0)+rem);o.amount=null;o.day=null;
+    if(!id)S.items.push(o);if(In.dataset.side)S.side=S.side.filter(x=>x.id!==In.dataset.side);S.base=null;close();toast('انسجّل. حط إله خطة وقت ما تجهز');return}if(!(day>=1&&day<=31))return toast('اكتب يوم من 1 لـ 31');
+  const o=id?S.items.find(i=>i.id===id):{id:uid(),type,paid:{},paidCount:0,paidTotal:0};
+  const a=num('fa');if(a<=0)return toast('اكتب المبلغ');
+  if(type==='inst'){const l=$('fl').value.trim();o.left=l===''?null:Math.max(0,parseInt(l)||0)}
+  else{const rem=num('ft');if(rem<=0)return toast('اكتب قديش ضايل');o.total=r2((o.paidTotal||0)+rem)}
+  o.name=name;o.amount=a;
+  if(!id||o.day!==day){const td=T0().getDate(),late=$('fc')?.checked;o.start=day>=td||late?ym(T0()):ymAdd(ym(T0()),1);if(id){for(const m in o.paid)if(m>=o.start)delete o.paid[m]}}
+  o.day=day;if(!id)S.items.push(o);if(In.dataset.side)S.side=S.side.filter(x=>x.id!==In.dataset.side);S.base=null;close();toast('انحفظ')}
+
+function sPay(id){const it=S.items.find(i=>i.id===id),e=events(it,addD(T0(),400))[0];if(!e&&planned(it))return;
+  open('<h3>دفعت '+esc(it.name)+'؟</h3><p class="hint">'+(e?'قسط '+dName(e.due)+'. ':'دفعة من الدين. ')+'بينخصم من مصاري الأقساط.</p><label class="f"><span>قديش دفعت؟</span><input id="p" class="huge num" inputmode="decimal" value="'+(e?e.amt:'')+'"></label><label class="check" id="pjw" hidden><input type="checkbox" id="pj"> الناقص دفعته من جيبي</label><div class="prev" id="pp"></div>'+foot('doPay','أكّد'),()=>{
+    $('sin').dataset.id=id;const upd=()=>{const v=num('p'),short=v-Math.max(0,S.box),pj=short>0&&$('pj').checked,nb=pj?Math.min(S.box,0):S.box-v;$('pjw').hidden=!(short>0);
+      $('pp').innerHTML=(pj?'من مصاري الأقساط '+money(Math.max(0,Math.min(v,S.box)))+' · من جيبك '+money(v-Math.max(0,Math.min(v,S.box))):'مصاري الأقساط: '+money(S.box)+' ← '+money(nb)+(short>0?'<div class="warn">ما بكفوا. الناقص ('+money(short)+') بيرفع هدفك شوي لحتى ترجّعه. إذا دفعته من جيبك، علّم المربع فوق.</div>':''))+(e&&it.type==='debt'&&v>e.amt?'<div style="color:var(--ok)">دفعت زيادة، الدين بيخلص أبكر.</div>':'')};$('p').oninput=upd;$('pj').onchange=upd;upd()})}
+function doPay(){const it=S.items.find(i=>i.id===$('sin').dataset.id),e=events(it,addD(T0(),400))[0],v=num('p');if(v<=0)return toast('اكتب المبلغ');
+  const fromBox=$('pj').checked&&v>S.box?Math.max(0,Math.min(v,S.box)):v;
+  const rec={id:uid(),date:dkey(T0()),kind:'pay',amt:v,fromBox,note:it.name,itemId:it.id,ym:e?e.ym:null,ontime:!!e&&!e.late};
+  if(it.type==='inst'){it.paid[e.ym]=1;it.paidCount++;if(it.left!=null)it.left=Math.max(0,it.left-1)}
+  else{it.paidTotal=r2(Math.min(it.total,it.paidTotal+v));if(e&&v>=e.amt-.001)it.paid[e.ym]=1;else rec.ym=null}
+  S.log.push(rec);S.box=r2(S.box-fromBox);const fin=it.type==='debt'?it.paidTotal>=it.total:it.left===0;close();
+  if(fin){confetti();toast('خلص '+it.name+'! وحش وقع')}else toast(rec.ontime?'برافو، بوقته':'انسجّل الدفع')}
+
+function undo(id){const l=S.log.find(x=>x.id===id);if(!l)return;
+  S.box=r2(S.box-(l.kind==='work'?l.toBox:l.kind==='extra'?l.amt:-(l.fromBox??l.amt)));
+  if(l.kind==='pay'){const it=S.items.find(i=>i.id===l.itemId);if(it){if(it.type==='inst'){if(l.ym)delete it.paid[l.ym];it.paidCount=Math.max(0,it.paidCount-1);if(it.left!=null)it.left++}else{it.paidTotal=r2(Math.max(0,it.paidTotal-l.amt));if(l.ym)delete it.paid[l.ym]}}}
+  S.log=S.log.filter(x=>x!==l);toast('انلغى');if(!$('sheet').hidden&&$('sin').dataset.view==='hist')sHistory();else render()}
+
+function sHistory(){const K={work:'شغل',extra:'مصاري من برّا',spend:'صرف',pay:'دفع قسط'};
+  const li=S.log.slice().reverse().slice(0,80).map(l=>{let plus=l.kind==='work'||l.kind==='extra',v=l.kind==='work'?l.toBox:l.amt;
+    if(l.kind==='pay'&&l.fromBox!=null)v=l.fromBox;return '<li><div class="t"><b>'+K[l.kind]+'</b>'+(l.note?' · '+esc(l.note):'')+'<div class="sm mute">'+dName(pdate(l.date))+(l.kind==='work'?' · جبت '+nstr(l.amt)+(l.pocket>0?'، مصروفك '+nstr(l.pocket):''):'')+'</div></div><span class="'+(plus?'plus':'minus')+' num">'+(plus?'+':'−')+nstr(v)+'</span><button class="x" data-a="undo" data-id="'+l.id+'">إلغاء</button></li>'}).join('');
+  open('<h3>كل الحركات</h3><p class="hint">الأرقام هون اللي دخل أو طلع من مصاري الأقساط.</p>'+(li?'<ul class="log">'+li+'</ul>':'<p class="mute">ما في إشي لسا.</p>')+'<button class="btn w" style="margin-top:14px" data-a="close">رجوع</button>');$('sin').dataset.view='hist'}
+
+/* الإعدادات والبداية */
+const offPicks=()=>'<div class="picks" id="off">'+DAYS.map((d,i)=>'<button type="button" class="pick" data-d="'+i+'" aria-pressed="'+S.offDays.includes(i)+'">'+DS[i]+'</button>').join('')+'</div>';
+const readOff=()=>[...$('off').querySelectorAll('[aria-pressed=true]')].map(b=>+b.dataset.d);
+const B='#1537c9',L='#c8f03c',INK='currentColor';
+const bat=(x,y,w,h,p)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="14" fill="none" stroke="'+INK+'" stroke-width="6"/><rect x="'+(x+w+3)+'" y="'+(y+h*.32)+'" width="9" height="'+h*.36+'" rx="3" fill="'+INK+'"/><rect x="'+(x+9)+'" y="'+(y+9)+'" width="'+(w-18)*p+'" height="'+(h-18)+'" rx="8" fill="'+L+'"/>';
+const ILL=[
+ '<svg width="240" height="150" viewBox="0 0 240 150"><circle cx="120" cy="75" r="70" fill="'+B+'"/><g color="#fff">'+bat(62,48,104,54,.75)+'</g><path d="M122 56l-14 22h12l-4 18 16-24h-12z" fill="#0f1219"/></svg>',
+ '<svg width="240" height="150" viewBox="0 0 240 150"><g color="'+B+'">'+bat(30,52,150,62,.55)+'</g><text x="60" y="38" font-size="26" font-weight="900" fill="'+B+'" font-family="Cairo,Tahoma,sans-serif">+15</text><path d="M96 30c20-4 30 4 34 18" stroke="'+B+'" stroke-width="4" fill="none" stroke-dasharray="6 6"/></svg>',
+ '<svg width="260" height="150" viewBox="0 0 260 150"><circle cx="130" cy="34" r="24" fill="'+L+'" stroke="#0f1219" stroke-width="3"/><text x="130" y="43" text-anchor="middle" font-size="22" font-weight="900" fill="#0f1219" font-family="Cairo,Tahoma,sans-serif">30</text><path d="M118 60L70 96M142 60l48 36" stroke="'+B+'" stroke-width="5"/><rect x="22" y="96" width="96" height="46" rx="14" fill="'+L+'"/><text x="70" y="126" text-anchor="middle" font-size="18" font-weight="800" fill="#0f1219" font-family="Cairo,Tahoma,sans-serif">إلك 5</text><rect x="142" y="96" width="96" height="46" rx="14" fill="'+B+'"/><text x="190" y="126" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Cairo,Tahoma,sans-serif">للأقساط 25</text></svg>',
+ '<svg width="260" height="150" viewBox="0 0 260 150"><defs><pattern id="st" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#c7ccd8"/></pattern></defs>'+[0,1,2,3,4,5,6].map(i=>{const X=8+(6-i)*36;return '<rect x="'+X+'" y="40" width="30" height="64" rx="8" fill="'+(i===2?'url(#st)':i===4?'#e7ecff':'#eef1f6')+'" stroke="'+(i===0?B:'none')+'" stroke-width="3"/>'+(i===4?'<rect x="'+X+'" y="72" width="30" height="32" rx="0" fill="'+B+'" opacity=".35"/>':'')+'<text x="'+(X+15)+'" y="80" text-anchor="middle" font-size="15" font-weight="900" fill="#0f1219" font-family="Cairo,Tahoma,sans-serif">'+(i===2?'':i===4?'½':'22')+'</text>'}).join('')+'<text x="167" y="128" text-anchor="middle" font-size="14" font-weight="800" fill="#5b6272" font-family="Cairo,Tahoma,sans-serif">عطلة</text><text x="95" y="128" text-anchor="middle" font-size="14" font-weight="800" fill="#5b6272" font-family="Cairo,Tahoma,sans-serif">نص يوم</text></svg>',
+ '<svg width="260" height="150" viewBox="0 0 260 150"><rect x="20" y="40" width="170" height="22" rx="11" fill="#eef1f6" stroke="#c7ccd8"/><rect x="20" y="40" width="70" height="22" rx="11" fill="#e5484d"/><text x="20" y="30" font-size="16" font-weight="800" fill="#5b6272" font-family="Cairo,Tahoma,sans-serif">دين أبو محمد</text><rect x="20" y="96" width="170" height="22" rx="11" fill="#eef1f6" stroke="#c7ccd8"/><rect x="20" y="96" width="30" height="22" rx="11" fill="#e5484d"/><text x="20" y="86" font-size="16" font-weight="800" fill="#5b6272" font-family="Cairo,Tahoma,sans-serif">قسط السيارة</text><circle cx="222" cy="80" r="28" fill="'+L+'" stroke="#0f1219" stroke-width="3"/><path d="M222 64l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="#0f1219"/></svg>'];
+const TOUR=[
+ [0,'أهلين بمشوار','تطبيق بسيط بيرتّبلك ديونك وأقساطك، وبحوّلها لهدف صغير كل يوم.'],
+ [1,'كل يوم رقم واحد','كل يوم بقلك قديش لازم تجيب. كل ما تسجّل شغل، البطارية بتنشحن. خلّصتها؟ يومك تمام.'],
+ [2,'المصاري بتنقسم لحالها','من كل شغل بتاخذ مصروفك، والباقي بيتجمّع للأقساط. لما يجي موعد القسط، بتكبس «دفعته».'],
+ [3,'تعبت؟ عادي','خلّي أي يوم عطلة أو نص يوم، والتطبيق بيوزّع الباقي على الأيام الجاية. وبتشوف الشهر كامل قدامك.'],
+ [4,'شوف ديونك بتخلص','كل دين إله شريط بينقص مع كل دفعة، وبتجمع شارات. ومعلوماتك على تلفونك بس، ما حدا بشوفها.']];
+const STEPS=[
+ ()=>'<h3>شو اسمك؟</h3><input id="q" value="'+esc(S.name)+'">',
+ ()=>'<h3>قديش بدك تاخذ لحالك كل يوم شغل؟</h3><p class="hint">مصروفك الشخصي. بنطلّعه من شغل كل يوم، والباقي للأقساط.</p><input id="q" class="huge num" inputmode="decimal" value="'+(S.allowDay||'')+'" placeholder="0">'+picks('q',[3,5,7,10,15]),
+ ()=>'<h3>أي يوم بتعطّل بالأسبوع؟</h3><p class="hint">اختار يوم أو أكثر، أو ولا يوم. بتقدر تعطّل أي يوم ثاني وقت ما بدك.</p>'+offPicks(),
+ ()=>'<h3>في معك مصاري هلأ للأقساط؟</h3><p class="hint">مصاري جمعتها عشان القسط الجاي. إذا ما في، خليها 0.</p><input id="q" class="huge num" inputmode="decimal" value="'+(S.box||'')+'" placeholder="0">'];
+let step=0,tourOnly=false;
+function sStep(){const all=tourOnly?TOUR.length:TOUR.length+STEPS.length,last=step===all-1,isT=step<TOUR.length;
+  const body=isT?(([i,t,d])=>'<div class="slide">'+ILL[i]+'<h3>'+t+'</h3><p>'+d+'</p></div>')(TOUR[step]):STEPS[step-TOUR.length]();
+  const btn=tourOnly&&last?'تمام':isT?(step===TOUR.length-1&&!tourOnly?'يلا نجهّز':'التالي'):last?'خلصنا':'التالي';
+  open('<div class="dots">'+Array.from({length:all},(_,i)=>'<i'+(i===step?' class="on"':'')+'></i>').join('')+'</div>'+body+(!isT&&step===TOUR.length?'<p class="hint" style="margin-top:6px">4 أسئلة صغيرة وبنبلش.</p>':'')+'<div class="row" style="margin-top:18px"><button class="btn pri" data-a="next">'+btn+'</button>'+(step?'<button class="btn" data-a="prev">رجوع</button>':'')+'</div>'+(step===0&&!tourOnly?'<button class="link" data-a="demo" style="display:block;margin:10px auto 0">بس بدي أجرّب بأرقام مثال</button>':'')+(tourOnly?'<button class="link" data-a="close" style="display:block;margin:10px auto 0">سكّر</button>':''),null,!tourOnly)}
+function nextStep(){const q=$('q'),n=step-TOUR.length;
+  if(tourOnly&&step===TOUR.length-1){tourOnly=false;close();return}
+  if(n===0)S.name=q.value.trim();if(n===1)S.allowDay=num('q');if(n===2)S.offDays=readOff();
+  if(n===3){S.box=num('q');S.setup=true;save();view='debts';render();sItem();toast('هلأ ضيف أقساطك وديونك');return}
+  step++;sStep()}
+function sSettings(){open('<h3>الإعدادات</h3><label class="f"><span>اسمك</span><input id="g-n" value="'+esc(S.name)+'"></label><label class="f"><span>مصروفك كل يوم شغل</span><input id="g-a" class="num" inputmode="decimal" value="'+(S.allowDay||0)+'"></label><div class="f"><span style="font-weight:800;font-size:15px">أيام العطلة الثابتة</span>'+offPicks()+'</div>'+foot('saveSet','احفظ')+
+  '<div class="card" style="margin-top:18px"><h2>نسخة احتياطية</h2><p class="sm mute" style="margin-top:0">معلوماتك على هالتلفون بس. خبّي نسخة على واتساب كل أسبوع.</p><button class="btn w" data-a="backup">خبّي نسخة على واتساب</button><button class="link" data-a="restore">رجّع معلوماتي من نسخة</button></div><button class="btn w" data-a="tour">شرح التطبيق</button><button class="btn red w" style="margin-top:10px" data-a="reset">امسح كل إشي وابدأ من جديد</button>')}
+function saveSet(){S.name=$('g-n').value.trim();S.allowDay=num('g-a');S.offDays=readOff();close();toast('انحفظ')}
+function sBackup(){const txt='نسخة مشوار '+dkey(T0())+'\n'+JSON.stringify(S);
+  open('<h3>خبّي نسخة</h3><p class="hint">اكبس الزر وابعت الرسالة لحالك (أو لأي حد بتثق فيه). إذا ضاعت المعلومات، بتنسخ الرسالة وبترجّعها من الإعدادات.</p><a class="btn lime w" id="wa" href="https://wa.me/?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">ابعتها على واتساب</a><button class="btn w" style="margin-top:10px" data-a="copyB">أو انسخها</button><textarea id="bt" readonly style="width:100%;height:80px;margin-top:10px;direction:ltr;font-size:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mute)">'+esc(txt)+'</textarea><button class="btn w" style="margin-top:10px" data-a="close">رجوع</button>',()=>{$('wa').onclick=()=>{S.lastBackup=dkey(T0());save()}})}
+function demo(){const t=T0(),m=ym(t),n=ymAdd(m,1);
+  S=Object.assign(fresh(),{demo:true,side:[{id:uid(),name:'حق كتب الجامعة',amt:35,note:'لمكتبة الرشيد'}],setup:true,name:'أبو سند',allowDay:5,offDays:[5],box:40,items:[
+   {id:uid(),type:'inst',name:'قسط السيارة',amount:250,day:25,left:30,start:t.getDate()<=25?m:n,paid:{},paidCount:0,paidTotal:0},
+   {id:uid(),type:'inst',name:'الكهربا',amount:60,day:5,left:null,start:t.getDate()<=5?m:n,paid:{},paidCount:0,paidTotal:0},
+   {id:uid(),type:'debt',name:'دين أبو محمد',total:600,paidTotal:0,amount:100,day:1,start:n,paid:{},paidCount:0},
+   {id:uid(),type:'debt',name:'دين خالي',total:400,paidTotal:0,amount:null,day:null,paid:{},paidCount:0}]});
+  close();toast('هاي أرقام مثال. امسحها من الإعدادات لما تخلص')}
+
+let tt;function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.appendChild(d);clearTimeout(tt);tt=setTimeout(()=>d.remove(),2800)}
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=['#1537c9','#c8f03c','#0f1219','#ff7a1a'];for(let i=0;i<46;i++){const e=document.createElement('i');e.className='cf';e.style.left=Math.random()*100+'vw';e.style.background=c[i%4];e.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),2300)}}
+
+document.addEventListener('click',async e=>{
+  const tab=e.target.closest('.tab');if(tab){view=tab.dataset.v;render();scrollTo(0,0);return}
+  if(e.target.id==='sheet'){if(!lock)close();return}
+  const fill=e.target.closest('[data-fill]');if(fill){const i=$(fill.dataset.fill);i.value=fill.dataset.v;i.dispatchEvent(new Event('input'));return}
+  const od=e.target.closest('#off [data-d]');if(od){od.setAttribute('aria-pressed',od.getAttribute('aria-pressed')!=='true');return}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+  switch(a){
+   case'work':sWork();break;case'saveWork':saveWork();break;
+   case'day':sDay(b.dataset.k);break;case'setday':setDay(b.dataset.k,b.dataset.m);break;
+   case'mon':mo=mo?0:1;render();break;case'godebts':view='debts';render();scrollTo(0,0);break;case'gomonth':view='month';mo=0;render();scrollTo(0,0);break;
+   case'spend':case'extra':sMoney(a);break;case'doMoney':doMoney();break;
+   case'history':sHistory();break;case'undo':undo(id);break;
+   case'add':sItem();break;case'form':sForm(b.dataset.t);break;case'edit':sItem(id);break;case'saveItem':saveItem();break;
+   case'delItem':{const iid=$('sin').dataset.id;open('<h3>متأكد بدك تحذفه؟</h3><p>الحذف ما برجع.</p>'+foot('delYes','احذف','red'),()=>{$('sin').dataset.id=iid});break}
+   case'delYes':S.items=S.items.filter(i=>i.id!==$('sin').dataset.id);S.base=null;close();break;
+   case'pay':sPay(id);break;case'planit':sForm('debt',S.items.find(i=>i.id===id),{nop:false});break;
+   case'side':sSide();break;case'sideEdit':sSide(id);break;case'sideSave':sideSave();break;case'sideDone':sSideDone(id);break;case'sideFin':sideFin(id,!!b.dataset.box);break;
+   case'sideDel':S.side=S.side.filter(x=>x.id!==id);close();toast('انحذفت');break;
+   case'sideToPlan':{const x=S.side.find(y=>y.id===id);sForm('debt',null,{name:x.name,amt:x.amt,side:x.id});break}
+   case'tour':step=0;tourOnly=true;sStep();break;case'demoEnd':S=fresh();save();step=0;tourOnly=false;view='home';render();sStep();break;case'doPay':doPay();break;
+   case'close':close();break;
+   case'settings':S.setup?sSettings():sStep();break;case'saveSet':saveSet();break;
+   case'next':nextStep();break;case'prev':step--;sStep();break;case'demo':demo();break;
+   case'backup':sBackup();break;
+   case'copyB':try{await navigator.clipboard.writeText($('bt').value);S.lastBackup=dkey(T0());save();toast('انسخت. الصقها برسالة لحالك')}catch(err){$('bt').select();toast('اكبس مطوّل على النص وانسخه')}break;
+   case'restore':open('<h3>رجّع معلوماتك</h3><p class="hint">الصق رسالة النسخة كاملة هون.</p><textarea id="rs" style="width:100%;height:140px;direction:ltr;border-radius:12px;border:1px solid var(--line);background:var(--bg)"></textarea>'+foot('doRestore','رجّع'));break;
+   case'doRestore':try{const s=$('rs').value,o=JSON.parse(s.slice(s.indexOf('{')));if(!o||o.v!==2)throw 0;S=Object.assign(fresh(),o);close();toast('رجعت معلوماتك')}catch(err){toast('النص مش نسخة صحيحة')}break;
+   case'reset':open('<h3>تمسح كل إشي؟</h3><p>كل الأقساط والحركات بتنمسح وما برجعوا.</p>'+foot('resetYes','امسح','red'));break;
+   case'resetYes':S=fresh();save();step=0;tourOnly=false;view='home';render();sStep();break;
+  }});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden&&!lock)close()});
+render();if(!S.setup)sStep();
+try{if(window.top===window&&location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
+}
+</script>
+</body>
+</html>
